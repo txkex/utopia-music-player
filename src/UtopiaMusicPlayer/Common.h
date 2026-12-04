@@ -316,6 +316,22 @@ NSArray<NSString *> *QualityNames(void);        // @"Original", @"320 kbps", @"2
 - (NSTimeInterval)lastPlayed:(NSString *)uid;                       // seconds since 1970, 0 = never
 @end
 
+#pragma mark - Last.fm
+
+extern NSString *const LastFMChangedNotification;   // signed in or out, or the queue of scrobbles changed
+@interface LastFM : NSObject
++ (instancetype)shared;
+@property (nonatomic, readonly) BOOL available;     // this build has a Last.fm API key
+@property (nonatomic, readonly) BOOL signedIn;
+@property (nonatomic, readonly) NSString *userName;
+@property (nonatomic, readonly) NSUInteger pending; // scrobbles waiting to be sent
+- (void)signInUser:(NSString *)u password:(NSString *)p done:(void (^)(NSString *err))done;   // main
+- (void)signOut;
+- (void)nowPlaying:(Track *)t;                       // Stats calls these
+- (void)scrobble:(Track *)t startedAt:(NSTimeInterval)when;
+- (void)send;                                        // sends what's waiting (also done when the app becomes active)
+@end
+
 #pragma mark - Screens implemented in Settings.m / Stats.m
 
 @interface SettingsVC : UITableViewController @end
@@ -324,6 +340,9 @@ NSArray<NSString *> *QualityNames(void);        // @"Original", @"320 kbps", @"2
 
 // Implemented in UI.m. root = YES when it is the Downloads tab (adds a Settings button), NO when pushed from Settings.
 UIViewController *MakeDownloadsScreen(BOOL root);
+UIImage *AboutLogo(NSInteger which);                  // Settings > About: 0 the GitHub logo, 1 the website's T (white, transparent)
+UIViewController *MakeArtistScreen(NSString *name);  // nil when the artist isn't in the library
+UIViewController *MakeAlbumScreen(NSString *uid);    // the album of the song with this uid; nil when it isn't in the library
 
 @interface AppDelegate : UIResponder <UIApplicationDelegate>
 @property (nonatomic, strong) UIWindow *window;

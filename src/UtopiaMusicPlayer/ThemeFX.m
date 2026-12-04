@@ -134,10 +134,10 @@ static NSDictionary *FXSpecAt(NSInteger index) {
       @{@"font": @"AvenirNext-Regular", @"fontMid": @"AvenirNext-Medium", @"fontBold": @"AvenirNext-DemiBold",
         @"bg": @"aurora", @"tint": K(.2, 1, .6, .42), @"tint2": K(.6, .3, 1, .36), @"cell": K(0, 0, 0, .25), @"sel": K(.3, 1, .7, .22), @"sep": K(1, 1, 1, .08)},
 
-      // 22 Lo-Fi Rain: handwritten type, rain on a dark window, a warm lamp in the corner
+      // 22 Lo-Fi Rain: handwritten type, rain on a dark window, a soft blue glow in the corner
       @{@"font": @"Noteworthy-Light", @"fontBold": @"Noteworthy-Bold",
-        @"bg": @"rain", @"tint": K(.8, .88, 1, .16), @"tint2": K(1, .65, .35, .30), @"cell": K(0, 0, 0, .25), @"sel": K(1, .72, .45, .22), @"sep": K(1, 1, 1, .08),
-        @"mini": @"flat", @"miniFill": K(.09, .10, .13, .96), @"miniTop": K(1, .72, .45, 1)},
+        @"bg": @"rain", @"tint": K(.8, .88, 1, .16), @"tint2": K(.42, .5, 1, .24), @"cell": K(0, 0, 0, .25), @"sel": K(.6, .7, 1, .22), @"sep": K(1, 1, 1, .08),
+        @"mini": @"flat", @"miniFill": K(.09, .10, .13, .96), @"miniTop": K(.66, .74, 1, 1)},
 
       // 23 Cosmic: thin type, nebula glows and a field of stars
       @{@"font": @"HelveticaNeue-Light", @"fontMid": @"HelveticaNeue", @"fontBold": @"HelveticaNeue-Bold", @"fontLight": @"HelveticaNeue-Thin",
@@ -450,7 +450,7 @@ static UIImage *RenderBG(NSString *style, NSDictionary *fx, UIColor *base, CGSiz
       Glow(c, CGPointMake(W * (.3 + .2 * b), y0 + band * .4), 0, W * .7, Fade(col, .25));
     }
 
-  } else if ([style isEqualToString:@"rain"]) {               // Lo-Fi Rain: a warm lamp glow, streaks of rain, a few drops on the glass
+  } else if ([style isEqualToString:@"rain"]) {               // Lo-Fi Rain: a soft glow in the corner, streaks of rain
     Glow(c, CGPointMake(W * .92, H * .95), 0, W * .95, tint2);
     uint32_t s = 41;
     CGContextSetLineWidth(c, .7); CGContextSetLineCap(c, kCGLineCapRound);
@@ -458,11 +458,6 @@ static UIImage *RenderBG(NSString *style, NSDictionary *fx, UIColor *base, CGSiz
       CGFloat x = Rnd(&s) * (W + 60) - 30, y = Rnd(&s) * H, len = 10 + Rnd(&s) * 26;
       [Fade(tint, .4 + .6 * Rnd(&s)) setStroke];
       CGContextMoveToPoint(c, x, y); CGContextAddLineToPoint(c, x - len * .18, y + len); CGContextStrokePath(c);
-    }
-    for (int i = 0; i < 45; i++) {
-      CGFloat x = Rnd(&s) * W, y = Rnd(&s) * H, r = 1.5 + Rnd(&s) * 3.5;
-      [K(1, 1, 1, .05) setFill]; CGContextFillEllipseInRect(c, CGRectMake(x - r, y - r, r * 2, r * 2));
-      [K(1, 1, 1, .14) setStroke]; CGContextSetLineWidth(c, .5); CGContextStrokeEllipseInRect(c, CGRectMake(x - r, y - r, r * 2, r * 2));
     }
 
   } else if ([style isEqualToString:@"stars"]) {              // Cosmic: two nebula glows and a star field
@@ -639,14 +634,6 @@ static UIImage *GlowImage(UIColor *col) {
 }
 static UIImage *DotImage(UIColor *col, CGFloat r) {
   return DrawImage(CGSizeMake(r * 2, r * 2), 0, ^(CGContextRef c) { [col setFill]; CGContextFillEllipseInRect(c, CGRectMake(0, 0, r * 2, r * 2)); });
-}
-static UIImage *BubbleImage(UIColor *col, CGFloat r) {
-  return DrawImage(CGSizeMake(r * 2 + 2, r * 2 + 2), 0, ^(CGContextRef c) {
-    CGRect b = CGRectMake(1, 1, r * 2, r * 2);
-    [Fade(col, .25) setFill]; CGContextFillEllipseInRect(c, b);
-    [col setStroke]; CGContextSetLineWidth(c, .8); CGContextStrokeEllipseInRect(c, b);
-    [Fade(col, 1.6) setFill]; CGContextFillEllipseInRect(c, CGRectMake(1 + r * .5, 1 + r * .45, r * .45, r * .3));   // the glint
-  });
 }
 static CGImageRef CG(UIImage *img) { return img.CGImage; }
 
@@ -1055,25 +1042,10 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
       [l addAnimation:x forKey:@"sway"]; [l addAnimation:o forKey:@"glow"]; [l addAnimation:sy forKey:@"stretch"];
     }
 
-  } else if ([st isEqualToString:@"rain"]) {                  // Lo-Fi Rain: rain falls in two layers, drops gather and run down the glass, the lamp flickers
-    CALayer *lamp = Orb(L, CGPointMake(W * .92, H * .95), W * .8, 1, Fade(tint2, 1), CGVectorMake(0, 0), 6);
-    [lamp removeAnimationForKey:@"breathe"];
-    [lamp addAnimation:Keys(@"opacity", @[@.8, @.95, @.86, @1, @.9, @.8], @[@0, @.2, @.32, @.6, @.8, @1], 7) forKey:@"flicker"];
+  } else if ([st isEqualToString:@"rain"]) {                  // Lo-Fi Rain: rain falls in two layers, the glow in the corner breathes
+    Orb(L, CGPointMake(W * .92, H * .95), W * .8, 1, Fade(tint2, 1), CGVectorMake(W * .03, H * .02), 9);
     RainSheet(L, sz, 170, 8, 18, .6, K(.8, .88, 1, .22), 1.4, .16, 41);    // far: fine and slow
     RainSheet(L, sz, 50, 22, 40, 1, K(.85, .92, 1, .42), .75, .16, 43);    // near: longer, brighter, faster
-    UIImage *drop = BubbleImage(K(1, 1, 1, .5), 5); uint32_t s = 47;
-    for (int i = 0; i < 9; i++) {                               // a drop sits on the glass, swells, then runs down
-      CGFloat x = Rnd(&s) * W, y = Rnd(&s) * H * .8, r = 2.5 + Rnd(&s) * 3, fall = 60 + Rnd(&s) * 180;
-      CFTimeInterval dur = 6 + Rnd(&s) * 7, off = Rnd(&s) * dur;
-      CALayer *d = [CALayer layer]; d.contents = (__bridge id)CG(drop); d.bounds = CGRectMake(0, 0, r * 2, r * 2); d.position = CGPointMake(x, y); d.opacity = 0; [L addSublayer:d];
-      CAKeyframeAnimation *m = Keys(@"position", @[P(x, y), P(x, y), P(x + (Rnd(&s) - .5) * 6, y + fall)], @[@0, @.55, @.85], dur);
-      m.timingFunctions = @[[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear], [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseIn]];
-      CAKeyframeAnimation *o = Keys(@"opacity", @[@0, @1, @1, @0, @0], @[@0, @.1, @.8, @.9, @1], dur);
-      CAKeyframeAnimation *g = Keys(@"transform.scale", @[@.5, @1, @1.15, @1.15], @[@0, @.5, @.56, @1], dur);
-      m.timeOffset = o.timeOffset = g.timeOffset = off;
-      [d addAnimation:m forKey:@"run"]; [d addAnimation:o forKey:@"fade"]; [d addAnimation:g forKey:@"swell"];
-    }
-
   } else if ([st isEqualToString:@"stars"]) {                 // Cosmic: the nebulae breathe, stars twinkle, a shooting star now and then
     Orb(L, CGPointMake(W * .15, H * .22), W * 1, 1, Fade(tint, 1.4), CGVectorMake(W * .12, H * .07), 10);
     Orb(L, CGPointMake(W * .9, H * .62), W * .9, 1, Fade(tint2, 1.4), CGVectorMake(W * .12, H * .08), 12);

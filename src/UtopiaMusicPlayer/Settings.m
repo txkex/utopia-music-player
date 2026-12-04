@@ -21,6 +21,7 @@ NSString *const SettingsChangedNotification = @"SettingsChanged";
     @"syncOnLaunch": @YES,  // refresh the saved Jellyfin song list from the server every time the app starts
     @"gapless": @YES,       // load the next song early so it starts with no gap
     @"crossfade": @0,       // seconds the end of one song overlaps the start of the next (0 = off; when on it replaces gapless)
+    @"npBackground": @0,    // Now Playing background: 0 the album cover, blurred; 1 the theme's background
     @"liveThemes": @YES,    // themes move: drifting lights, rain, petals, stars... (also off with Reduce Motion or Low Power Mode)
     @"speedPct": @100,      // playback speed in percent (50...200)
     @"theme": @0,          // see +[Theme names]: 0 Utopia, 1 Spotify, 2 Apple Music, 3 Amazon Music, 4 Frutiger Aero, 5 Windows 95, 6 Vaporwave, 7 SoundCloud, 8 Pandora, 9 Winamp, 10 Windows XP, 11 iTunes, 12 Zune, 13 Game Boy, 14 Commodore 64, 15 Hi-Fi Receiver, 16 Terminal, 17 Emo, 18 Shoegaze, 19 Sludge, 20 Y2K Chrome, 21 Aurora, 22 Lo-Fi Rain, 23 Cosmic, 24 Cassette, 25 Blood Moon, 26 Sakura, 27 Deep Sea. Only ever append: the saved number is the position.
@@ -100,7 +101,7 @@ NSDictionary *ThemeSpecAt(NSInteger index) {
         @"navBG": RGB(.22, .26, .33), @"navTint": UIColor.whiteColor, @"tabBG": RGB(.12, .14, .19), @"tabTint": RGB(.55, .85, 1)},
       @{@"bg": RGB(.02, .04, .09), @"accent": RGB(.3, 1, .7), @"dim": [UIColor colorWithRed:.75 green:.9 blue:1 alpha:.65], @"radius": @1.2,        // Aurora
         @"navBG": RGB(.02, .05, .11), @"tabBG": RGB(.01, .03, .07)},
-      @{@"bg": RGB(.11, .13, .17), @"accent": RGB(1, .72, .45), @"dim": [UIColor colorWithRed:.85 green:.88 blue:.95 alpha:.62], @"radius": @1.2,    // Lo-Fi Rain
+      @{@"bg": RGB(.11, .13, .17), @"accent": RGB(.66, .74, 1), @"dim": [UIColor colorWithRed:.85 green:.88 blue:.95 alpha:.62], @"radius": @1.2,    // Lo-Fi Rain
         @"navBG": RGB(.1, .12, .16), @"tabBG": RGB(.07, .08, .11)},
       @{@"bg": RGB(.02, .01, .06), @"accent": RGB(.75, .5, 1), @"dim": [UIColor colorWithRed:.82 green:.78 blue:1 alpha:.62], @"radius": @1,         // Cosmic
         @"navBG": RGB(.03, .02, .08), @"tabBG": RGB(.015, .01, .04)},
@@ -277,7 +278,7 @@ static NSString *ThemeBlurb(NSInteger i) {
     @"Walnut grain and an amber dial.",
     @"Green phosphor, falling glyphs, a glowing edge.", @"Black and blood red over a fading checkerboard.", @"Pink and blue haze with film grain.",
     @"Mud, rust and heavy grain. Typewriter type.", @"Banded gunmetal chrome with a sheen.", @"Green and violet light over a night sky.",
-    @"Rain on the window, a warm lamp, handwritten type.", @"Nebula glow and a field of stars.", @"Brown plastic, 70s stripes, marker-pen labels.",
+    @"Rain on the window at night, handwritten type.", @"Nebula glow and a field of stars.", @"Brown plastic, 70s stripes, marker-pen labels.",
     @"A red moon over black, fog along the bottom.", @"Deep plum with drifting petals.", @"Light rays through teal water, bubbles.",
   ];
   return i < (NSInteger)b.count ? b[i] : @"";
@@ -333,8 +334,6 @@ static NSString *ThemeBlurb(NSInteger i) {
 
 #pragma mark - Settings screen
 
-enum { SecTheme, SecSource, SecCombined, SecAlbums, SecSound, SecQuality, SecDownloads, SecCache, SecLyrics, SecJellyfin, SecListening, SecCount };
-
 static NSString *WhenText(NSTimeInterval t) {
   if (t <= 0) return @"Never";
   NSDateFormatter *f = [NSDateFormatter new]; f.dateStyle = NSDateFormatterMediumStyle; f.timeStyle = NSDateFormatterShortStyle; f.doesRelativeDateFormatting = YES;
@@ -345,135 +344,180 @@ static NSString *QualityName(NSString *key) {
   return n[MAX(0, MIN((NSInteger)n.count - 1, i))];
 }
 
-@implementation SettingsVC
+// One row of Settings. The text is worked out every time the table draws, so it's always current.
+@interface SRow : NSObject
+@property (nonatomic, copy) NSString *text, *detail;
+@property (nonatomic, copy) NSString *key;                  // a switch for this on/off setting
+@property (nonatomic) BOOL nav, action;                     // an arrow to another screen or a choice / a button in the accent color
+@property (nonatomic, copy) void (^tap)(SettingsVC *vc);
+@property (nonatomic, strong) UIImage *image;               // a logo before the text (About)
+@end
+@implementation SRow @end
+static void OpenLink(NSString *url) { NSURL *u = [NSURL URLWithString:url]; if (u) [UIApplication.sharedApplication openURL:u options:@{} completionHandler:nil]; }
+static SRow *Nav(NSString *t, NSString *d, void (^tap)(SettingsVC *)) { SRow *r = [SRow new]; r.text = t; r.detail = d; r.nav = YES; r.tap = tap; return r; }
+static SRow *Switch(NSString *t, NSString *key) { SRow *r = [SRow new]; r.text = t; r.key = key; return r; }
+static SRow *Action(NSString *t, NSString *d, void (^tap)(SettingsVC *)) { SRow *r = [SRow new]; r.text = t; r.detail = d; r.action = YES; r.tap = tap; return r; }
+static SRow *Info(NSString *t, NSString *d) { SRow *r = [SRow new]; r.text = t; r.detail = d; return r; }
+
+@interface SettingsVC ()
+- (void)pick:(NSString *)title options:(NSArray<NSString *> *)opts current:(NSInteger)cur key:(NSString *)key;
+- (void)confirm:(NSString *)title message:(NSString *)msg action:(NSString *)btn handler:(void (^)(void))h;
+- (void)lastFMSignIn:(NSString *)problem;
+@end
+
+@implementation SettingsVC { NSArray<NSDictionary *> *_secs; }   // each: title, rows, and optionally footer
 - (instancetype)init { return [super initWithStyle:UITableViewStyleGrouped]; }
 - (void)viewDidLoad {
   [super viewDidLoad];
   self.title = @"Settings"; StyleTable(self.tableView);
   NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
-  [nc addObserver:self selector:@selector(refresh) name:LibraryChangedNotification object:nil];
-  [nc addObserver:self selector:@selector(refresh) name:LibrarySyncNotification object:nil];
-  [nc addObserver:self selector:@selector(refresh) name:DownloadsChangedNotification object:nil];
-  [nc addObserver:self selector:@selector(refresh) name:SettingsChangedNotification object:nil];
+  for (NSString *n in @[LibraryChangedNotification, LibrarySyncNotification, DownloadsChangedNotification, SettingsChangedNotification, LastFMChangedNotification])
+    [nc addObserver:self selector:@selector(refresh) name:n object:nil];
+  [self refresh];
 }
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
-- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self.tableView reloadData]; }
-- (void)refresh { [self.tableView reloadData]; }
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [self refresh]; }
+- (void)refresh { _secs = [self model]; [self.tableView reloadData]; }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return SecCount; }
-- (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s {
-  switch (s) {
-    case SecTheme: return 2; case SecSource: return 3; case SecCombined: return 1; case SecAlbums: return 3; case SecSound: return 3; case SecQuality: return 2;
-    case SecDownloads: return 2; case SecCache: return 3; case SecLyrics: return 2; case SecJellyfin: return 1 + ([Jellyfin shared].loggedIn ? 1 : 0);
-    default: return 2;
+// Everything in Settings, in order: how it sounds, how it looks, where the music comes from, the accounts, storage, stats, links.
+- (NSArray<NSDictionary *> *)model {
+  Jellyfin *jf = [Jellyfin shared]; LastFM *fm = [LastFM shared]; Library *lib = [Library shared]; Downloads *dl = [Downloads shared];
+  NSMutableArray *secs = [NSMutableArray array];
+
+  Eq *eq = [Eq shared]; NSArray *pn = [Eq presetNames];
+  NSString *eqText = !eq.enabled ? @"Off" : ((eq.preset >= 0 && eq.preset < (NSInteger)pn.count) ? pn[eq.preset] : @"Custom");
+  NSInteger cf = [Settings intFor:@"crossfade"];
+  [secs addObject:@{@"title": @"Playback", @"rows": @[
+    Nav(@"Equalizer", eqText, ^(SettingsVC *vc) { [vc.navigationController pushViewController:[EqVC new] animated:YES]; }),
+    Switch(@"Gapless playback", @"gapless"),
+    Nav(@"Crossfade", cf > 0 ? [NSString stringWithFormat:@"%ld seconds", (long)cf] : @"Off", ^(SettingsVC *vc) { [vc crossfade]; }),
+  ]}];
+
+  [secs addObject:@{@"title": @"Appearance", @"rows": @[
+    Nav(@"Theme", [Theme names][[Theme index]], ^(SettingsVC *vc) { [vc.navigationController pushViewController:[ThemePickerVC new] animated:YES]; }),
+    Switch(@"Animated backgrounds", @"liveThemes"),
+    Nav(@"Now Playing background", [Settings intFor:@"npBackground"] == 1 ? @"Theme" : @"Album art", ^(SettingsVC *vc) {
+      [vc pick:@"Now Playing background" options:@[@"Album art", @"Theme"] current:[Settings intFor:@"npBackground"] key:@"npBackground"]; }),
+    Nav(@"Album view", @[@"Grid", @"List", @"Cover Flow"][MAX(0, MIN(2, [Settings intFor:@"albumView"]))], ^(SettingsVC *vc) {
+      [vc pick:@"Album view" options:@[@"Grid", @"List", @"Cover Flow"] current:[Settings intFor:@"albumView"] key:@"albumView"]; }),
+    Nav(@"Sort albums by", [Settings intFor:@"albumSort"] == 1 ? @"Title" : @"Artist", ^(SettingsVC *vc) {
+      [vc pick:@"Sort albums by" options:@[@"Artist", @"Title"] current:[Settings intFor:@"albumSort"] key:@"albumSort"]; }),
+  ]}];
+
+  NSInteger src = MAX(0, MIN(2, [Settings intFor:@"source"]));
+  NSMutableArray *libRows = [NSMutableArray arrayWithObject:Nav(@"Music source", @[@"This iPod", @"Jellyfin", @"Both"][src], ^(SettingsVC *vc) { [vc pickSource]; })];
+  if (src == 2) [libRows addObject:Nav(@"Hide duplicates", @[@"Off", @"Keep iPod copy", @"Keep Jellyfin copy"][MAX(0, MIN(2, [Settings intFor:@"dupeMode"]))], ^(SettingsVC *vc) {
+    [vc pick:@"Hide duplicates" options:@[@"Off (show both)", @"Keep the iPod copy", @"Keep the Jellyfin copy"] current:[Settings intFor:@"dupeMode"] key:@"dupeMode"]; })];
+  [libRows addObject:Switch(@"Find missing covers online", @"onlineInfo")];
+  [libRows addObject:Switch(@"Find lyrics online", @"onlineLyrics")];
+  NSString *note = lib.note ?: lib.status;
+  [secs addObject:note.length ? @{@"title": @"Library", @"rows": libRows, @"footer": note} : @{@"title": @"Library", @"rows": libRows}];
+
+  NSMutableArray *jfRows = [NSMutableArray array];
+  if (jf.loggedIn) {
+    [jfRows addObject:Info(jf.userName.length ? jf.userName : @"Signed in", jf.server)];
+    [jfRows addObject:Nav(@"Streaming quality", QualityName(@"streamQuality"), ^(SettingsVC *vc) { [vc pick:@"Streaming quality" options:QualityNames() current:[Settings intFor:@"streamQuality"] key:@"streamQuality"]; })];
+    [jfRows addObject:Nav(@"Download quality", QualityName(@"downloadQuality"), ^(SettingsVC *vc) { [vc pick:@"Download quality" options:QualityNames() current:[Settings intFor:@"downloadQuality"] key:@"downloadQuality"]; })];
+    [jfRows addObject:Switch(@"Sync on launch", @"syncOnLaunch")];
+    [jfRows addObject:Action(@"Sync now", lib.syncing ? @"Syncing…" : WhenText(lib.lastSync), ^(SettingsVC *vc) { if (![Library shared].syncing) [[Library shared] syncNow]; [vc refresh]; })];
+    [jfRows addObject:Action(@"Sign out", nil, ^(SettingsVC *vc) {
+      [vc confirm:@"Sign out of Jellyfin?" message:nil action:@"Sign Out" handler:^{
+        [jf signOut]; if ([Settings intFor:@"source"] != 0) [Settings setInt:0 for:@"source"]; else [[Library shared] reload]; [vc refresh]; }]; })];
+  } else [jfRows addObject:Action(@"Sign in to Jellyfin…", nil, ^(SettingsVC *vc) { [[Library shared] signInFrom:vc done:^(BOOL ok) { [vc refresh]; }]; })];
+  [secs addObject:@{@"title": @"Jellyfin", @"rows": jfRows}];
+
+  if (fm.available) {
+    NSArray *rows = fm.signedIn
+      ? @[Info(fm.userName ?: @"Signed in", fm.pending ? [NSString stringWithFormat:@"%@ waiting to send", FormatCount((NSInteger)fm.pending)] : @"Scrobbling"),
+          Action(@"Sign out", nil, ^(SettingsVC *vc) {
+            [vc confirm:@"Sign out of Last.fm?" message:@"Songs you play stop being scrobbled. Any that haven't been sent yet are dropped." action:@"Sign Out" handler:^{ [[LastFM shared] signOut]; }]; })]
+      : @[Action(@"Sign in to Last.fm…", nil, ^(SettingsVC *vc) { [vc lastFMSignIn:nil]; })];
+    [secs addObject:@{@"title": @"Last.fm", @"rows": rows}];
   }
+
+  NSUInteger n = dl.tracks.count, p = dl.pending.count;
+  NSString *dlText = n ? [NSString stringWithFormat:@"%@ · %@", FormatCount((NSInteger)n), FormatBytes(dl.totalBytes)] : @"None";
+  if (p) dlText = [dlText stringByAppendingFormat:@" · %lu downloading", (unsigned long)p];
+  [secs addObject:@{@"title": @"Storage", @"rows": @[
+    Nav(@"Downloads", dlText, ^(SettingsVC *vc) { [vc.navigationController pushViewController:MakeDownloadsScreen(NO) animated:YES]; }),
+    Action(@"Clear library cache", nil, ^(SettingsVC *vc) {
+      [vc confirm:@"Clear library cache?" message:@"This forgets the saved Jellyfin song list and cover art, then downloads the list again. Your downloaded songs stay." action:@"Clear" handler:^{ [[Library shared] clearCache]; }]; }),
+    Action(@"Clear saved lyrics", nil, ^(SettingsVC *vc) {
+      [vc confirm:@"Clear saved lyrics?" message:@"They will be looked up again the next time you play each song." action:@"Clear" handler:^{ [Lyrics clearCache]; }]; }),
+    Action(@"Remove all downloads", nil, ^(SettingsVC *vc) {
+      Downloads *d = [Downloads shared]; if (!d.tracks.count && !d.pending.count && !d.failed.count) return;
+      [vc confirm:@"Remove all downloads?" message:@"Every downloaded song is deleted from this iPod. Your songs on Jellyfin aren't touched." action:@"Remove All" handler:^{ [[Downloads shared] removeAll]; }]; }),
+  ]}];
+
+  [secs addObject:@{@"title": @"Listening", @"rows": @[
+    Nav(@"Listening stats", nil, ^(SettingsVC *vc) { [vc.navigationController pushViewController:[StatsVC new] animated:YES]; }),
+    Action(@"Reset listening stats", nil, ^(SettingsVC *vc) {
+      [vc confirm:@"Reset listening stats?" message:@"Play counts and listening time will be erased. This can't be undone." action:@"Reset" handler:^{ [[Stats shared] reset]; }]; }),
+  ]}];
+
+  SRow *gh = Nav(@"GitHub", @"github.com/txkex", ^(SettingsVC *vc) { OpenLink(@"https://github.com/txkex"); }); gh.image = AboutLogo(0);
+  SRow *web = Nav(@"Website", @"tyke.lol", ^(SettingsVC *vc) { OpenLink(@"https://tyke.lol/"); }); web.image = AboutLogo(1);
+  [secs addObject:@{@"title": @"About", @"rows": @[gh, web]}];
+  return secs;
 }
-- (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s {
-  NSArray *t = @[@"Theme", @"Music source", @"Combined library", @"Albums", @"Sound", @"Quality", @"Downloads", @"Library cache", @"Lyrics", @"Jellyfin", @"Listening"]; return t[s];
-}
-// Only live status (e.g. "Jellyfin isn't signed in") shows under an option; the long explanations are gone.
-- (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
-  if (s != SecSource) return nil;
-  Library *lib = [Library shared]; NSString *n = lib.note ?: lib.status;
-  return n.length ? n : nil;
-}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return _secs.count; }
+- (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s { return [_secs[s][@"rows"] count]; }
+- (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s { return _secs[s][@"title"]; }
+- (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s { return _secs[s][@"footer"]; }
 - (void)tableView:(UITableView *)tv willDisplayHeaderView:(UIView *)v forSection:(NSInteger)s { StyleHeaders(v); }
 - (void)tableView:(UITableView *)tv willDisplayFooterView:(UIView *)v forSection:(NSInteger)s { StyleHeaders(v); }
-
-- (UISwitch *)switchOn:(BOOL)on action:(SEL)sel {
-  UISwitch *sw = [UISwitch new]; sw.on = on; sw.onTintColor = ACCENT; [sw addTarget:self action:sel forControlEvents:UIControlEventValueChanged]; return sw;
-}
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
+  SRow *r = _secs[ip.section][@"rows"][ip.row];
   UITableViewCell *c = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil]; StyleCell(c);
-  Jellyfin *jf = [Jellyfin shared]; Library *lib = [Library shared]; Downloads *dl = [Downloads shared];
-  switch (ip.section) {
-    case SecTheme:
-      if (ip.row == 1) {
-        c.textLabel.text = @"Animated backgrounds"; c.selectionStyle = UITableViewCellSelectionStyleNone;
-        c.accessoryView = [self switchOn:[Settings boolFor:@"liveThemes"] action:@selector(liveToggled:)]; break;
-      }
-      c.textLabel.text = @"Theme"; c.detailTextLabel.text = [Theme names][[Theme index]];
-      c.accessoryType = UITableViewCellAccessoryDisclosureIndicator; break;
-    case SecSource: {
-      c.textLabel.text = @[@"On this iPod", @"Jellyfin", @"Both, combined"][ip.row];
-      c.accessoryType = [Settings intFor:@"source"] == ip.row ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone; break; }
-    case SecCombined:
-      c.textLabel.text = @"Hide duplicates"; c.detailTextLabel.text = @[@"Off", @"iPod copy", @"Jellyfin copy"][MAX(0, MIN(2, [Settings intFor:@"dupeMode"]))];
-      c.accessoryType = UITableViewCellAccessoryDisclosureIndicator; break;
-    case SecAlbums:
-      if (ip.row == 0) { c.textLabel.text = @"Album view"; c.detailTextLabel.text = @[@"Grid", @"List", @"Cover Flow"][MAX(0, MIN(2, [Settings intFor:@"albumView"]))]; }
-      else if (ip.row == 1) { c.textLabel.text = @"Sort albums by"; c.detailTextLabel.text = [Settings intFor:@"albumSort"] == 1 ? @"Title" : @"Artist"; }
-      else { // only used when the song file and Jellyfin have no cover / year
-        c.textLabel.text = @"Find missing covers online"; c.selectionStyle = UITableViewCellSelectionStyleNone;
-        c.accessoryView = [self switchOn:[Settings boolFor:@"onlineInfo"] action:@selector(onlineInfoToggled:)]; break;
-      }
-      c.accessoryType = UITableViewCellAccessoryDisclosureIndicator; break;
-    case SecSound: {
-      if (ip.row == 1) {
-        c.textLabel.text = @"Gapless playback"; c.selectionStyle = UITableViewCellSelectionStyleNone;
-        c.accessoryView = [self switchOn:[Settings boolFor:@"gapless"] action:@selector(gaplessToggled:)]; break;
-      }
-      if (ip.row == 2) {
-        NSInteger s = [Settings intFor:@"crossfade"];
-        c.textLabel.text = @"Crossfade"; c.detailTextLabel.text = s > 0 ? [NSString stringWithFormat:@"%ld seconds", (long)s] : @"Off";
-        c.accessoryType = UITableViewCellAccessoryDisclosureIndicator; break;
-      }
-      Eq *eq = [Eq shared]; NSArray *n = [Eq presetNames];
-      c.textLabel.text = @"Equalizer";
-      NSString *p = (eq.preset >= 0 && eq.preset < (NSInteger)n.count) ? n[eq.preset] : @"Custom";
-      c.detailTextLabel.text = eq.enabled ? p : @"Off"; c.accessoryType = UITableViewCellAccessoryDisclosureIndicator; break; }
-    case SecQuality:
-      if (ip.row == 0) { c.textLabel.text = @"Streaming quality"; c.detailTextLabel.text = QualityName(@"streamQuality"); }
-      else { c.textLabel.text = @"Download quality"; c.detailTextLabel.text = QualityName(@"downloadQuality"); }
-      c.accessoryType = UITableViewCellAccessoryDisclosureIndicator; break;
-    case SecDownloads:
-      if (ip.row == 0) {
-        c.textLabel.text = @"Downloaded songs";
-        NSUInteger n = dl.tracks.count, p = dl.pending.count;
-        NSString *d = n ? [NSString stringWithFormat:@"%@ \u00B7 %@", FormatCount((NSInteger)n), FormatBytes(dl.totalBytes)] : @"None";
-        c.detailTextLabel.text = p ? [d stringByAppendingFormat:@" \u00B7 %lu downloading", (unsigned long)p] : d;
-        c.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-      } else { c.textLabel.text = @"Remove all downloads"; c.textLabel.textColor = ACCENT; }
-      break;
-    case SecCache:
-      if (ip.row == 0) {
-        c.textLabel.text = @"Sync on launch"; c.selectionStyle = UITableViewCellSelectionStyleNone;
-        c.accessoryView = [self switchOn:[Settings boolFor:@"syncOnLaunch"] action:@selector(syncToggled:)];
-      } else if (ip.row == 1) {
-        c.textLabel.text = @"Sync now"; c.textLabel.textColor = ACCENT;
-        c.detailTextLabel.text = lib.syncing ? @"Syncing\u2026" : [@"Last synced: " stringByAppendingString:WhenText(lib.lastSync)];
-        c.detailTextLabel.font = [UIFont systemFontOfSize:12];
-      } else { c.textLabel.text = @"Clear cache"; c.textLabel.textColor = ACCENT; }
-      break;
-    case SecLyrics:
-      if (ip.row == 0) {
-        c.textLabel.text = @"Find lyrics online"; c.selectionStyle = UITableViewCellSelectionStyleNone;
-        c.accessoryView = [self switchOn:[Settings boolFor:@"onlineLyrics"] action:@selector(lyricsToggled:)];
-      } else { c.textLabel.text = @"Clear saved lyrics"; c.textLabel.textColor = ACCENT; }
-      break;
-    case SecJellyfin:
-      if (ip.row == 0) {
-        if (jf.loggedIn) { c.textLabel.text = jf.userName.length ? jf.userName : @"Signed in"; c.detailTextLabel.text = jf.server; }
-        else { c.textLabel.text = @"Sign in to Jellyfin\u2026"; c.textLabel.textColor = ACCENT; }
-      } else { c.textLabel.text = @"Sign out"; c.textLabel.textColor = ACCENT; }
-      break;
-    default:
-      if (ip.row == 0) { c.textLabel.text = @"Listening stats"; c.accessoryType = UITableViewCellAccessoryDisclosureIndicator; }
-      else { c.textLabel.text = @"Reset listening stats"; c.textLabel.textColor = ACCENT; }
+  c.textLabel.text = r.text; c.detailTextLabel.text = r.detail; c.imageView.image = r.image;
+  if (r.action) c.textLabel.textColor = ACCENT;
+  if (r.nav) c.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+  if (r.key) {
+    UISwitch *sw = [UISwitch new]; sw.on = [Settings boolFor:r.key]; sw.onTintColor = ACCENT; sw.accessibilityIdentifier = r.key;
+    [sw addTarget:self action:@selector(switched:) forControlEvents:UIControlEventValueChanged];
+    c.accessoryView = sw;
   }
+  if (!r.tap) c.selectionStyle = UITableViewCellSelectionStyleNone;
   return c;
 }
-- (void)onlineInfoToggled:(UISwitch *)s { [Settings setBool:s.on for:@"onlineInfo"]; }
-- (void)lyricsToggled:(UISwitch *)s { [Settings setBool:s.on for:@"onlineLyrics"]; }
-- (void)liveToggled:(UISwitch *)s { [Settings setBool:s.on for:@"liveThemes"]; }
-- (void)gaplessToggled:(UISwitch *)s { [Settings setBool:s.on for:@"gapless"]; }
-- (void)syncToggled:(UISwitch *)s { [Settings setBool:s.on for:@"syncOnLaunch"]; }
+- (void)switched:(UISwitch *)sw { [Settings setBool:sw.on for:sw.accessibilityIdentifier]; }
+- (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
+  [tv deselectRowAtIndexPath:ip animated:YES];
+  SRow *r = _secs[ip.section][@"rows"][ip.row];
+  if (r.tap) r.tap(self);
+}
 
 - (void)pick:(NSString *)title options:(NSArray<NSString *> *)opts current:(NSInteger)cur key:(NSString *)key {
   UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleActionSheet];
   for (NSUInteger i = 0; i < opts.count; i++) {
-    NSString *t = ((NSInteger)i == cur) ? [opts[i] stringByAppendingString:@" \u2713"] : opts[i];
+    NSString *t = ((NSInteger)i == cur) ? [opts[i] stringByAppendingString:@" ✓"] : opts[i];
     [a addAction:[UIAlertAction actionWithTitle:t style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [Settings setInt:(NSInteger)i for:key]; }]];
+  }
+  [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+  [self presentViewController:a animated:YES completion:nil];
+}
+// Jellyfin or Both needs an account first: sign in, then switch.
+- (void)pickSource {
+  NSArray *opts = @[@"On this iPod", @"Jellyfin", @"Both, combined"]; NSInteger cur = [Settings intFor:@"source"];
+  UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Music source" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+  for (NSUInteger i = 0; i < opts.count; i++) {
+    NSString *t = ((NSInteger)i == cur) ? [opts[i] stringByAppendingString:@" ✓"] : opts[i];
+    [a addAction:[UIAlertAction actionWithTitle:t style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+      if (i != 0 && ![Jellyfin shared].loggedIn) [[Library shared] signInFrom:self done:^(BOOL ok) { if (ok) [Settings setInt:(NSInteger)i for:@"source"]; }];
+      else [Settings setInt:(NSInteger)i for:@"source"];
+    }]];
+  }
+  [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+  [self presentViewController:a animated:YES completion:nil];
+}
+- (void)crossfade { // stored as seconds, so each choice maps to its value
+  NSArray<NSNumber *> *secs = @[@0, @2, @4, @6, @8, @10, @12]; NSInteger cur = [Settings intFor:@"crossfade"];
+  UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Crossfade" message:@"Songs blend into each other. While it's on, it takes the place of gapless playback." preferredStyle:UIAlertControllerStyleActionSheet];
+  for (NSNumber *n in secs) {
+    NSString *t = n.integerValue ? [NSString stringWithFormat:@"%@ seconds", n] : @"Off";
+    if (n.integerValue == cur) t = [t stringByAppendingString:@" ✓"];
+    [a addAction:[UIAlertAction actionWithTitle:t style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [Settings setInt:n.integerValue for:@"crossfade"]; }]];
   }
   [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
   [self presentViewController:a animated:YES completion:nil];
@@ -484,61 +528,23 @@ static NSString *QualityName(NSString *key) {
   [a addAction:[UIAlertAction actionWithTitle:btn style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) { h(); }]];
   [self presentViewController:a animated:YES completion:nil];
 }
-- (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
-  [tv deselectRowAtIndexPath:ip animated:YES];
-  Jellyfin *jf = [Jellyfin shared];
-  switch (ip.section) {
-    case SecTheme: if (ip.row == 0) [self.navigationController pushViewController:[ThemePickerVC new] animated:YES]; break;
-    case SecSource:
-      if (ip.row != 0 && !jf.loggedIn) { // Jellyfin or Both needs an account first
-        [[Library shared] signInFrom:self done:^(BOOL ok) { if (ok) [Settings setInt:ip.row for:@"source"]; }];
-      } else [Settings setInt:ip.row for:@"source"];
-      break;
-    case SecCombined: // which copy of a song that exists on both sources stays in the library
-      [self pick:@"Hide duplicates" options:@[@"Off (show both)", @"Keep the iPod copy", @"Keep the Jellyfin copy"] current:[Settings intFor:@"dupeMode"] key:@"dupeMode"];
-      break;
-    case SecAlbums:
-      if (ip.row == 0) [self pick:@"Album view" options:@[@"Grid", @"List", @"Cover Flow"] current:[Settings intFor:@"albumView"] key:@"albumView"];
-      else if (ip.row == 1) [self pick:@"Sort albums by" options:@[@"Artist", @"Title"] current:[Settings intFor:@"albumSort"] key:@"albumSort"];
-      break;
-    case SecSound:
-      if (ip.row == 0) [self.navigationController pushViewController:[EqVC new] animated:YES];
-      else if (ip.row == 2) { // stored as seconds, so the picker maps each choice to its value
-        NSArray<NSNumber *> *secs = @[@0, @2, @4, @6, @8, @10, @12]; NSInteger cur = [Settings intFor:@"crossfade"];
-        UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Crossfade" message:@"Songs blend into each other. While it's on, it takes the place of gapless playback." preferredStyle:UIAlertControllerStyleActionSheet];
-        for (NSNumber *n in secs) {
-          NSString *t = n.integerValue ? [NSString stringWithFormat:@"%@ seconds", n] : @"Off";
-          if (n.integerValue == cur) t = [t stringByAppendingString:@" ✓"];
-          [a addAction:[UIAlertAction actionWithTitle:t style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [Settings setInt:n.integerValue for:@"crossfade"]; [tv reloadData]; }]];
-        }
-        [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-        [self presentViewController:a animated:YES completion:nil];
-      }
-      break;
-    case SecQuality:
-      if (ip.row == 0) [self pick:@"Streaming quality" options:QualityNames() current:[Settings intFor:@"streamQuality"] key:@"streamQuality"];
-      else [self pick:@"Download quality" options:QualityNames() current:[Settings intFor:@"downloadQuality"] key:@"downloadQuality"];
-      break;
-    case SecDownloads:
-      if (ip.row == 0) [self.navigationController pushViewController:MakeDownloadsScreen(NO) animated:YES];
-      else if ([Downloads shared].tracks.count || [Downloads shared].pending.count || [Downloads shared].failed.count)
-        [self confirm:@"Remove all downloads?" message:@"Every downloaded song is deleted from this iPod. Your songs on Jellyfin aren't touched." action:@"Remove All" handler:^{ [[Downloads shared] removeAll]; }];
-      break;
-    case SecCache:
-      if (ip.row == 1) { if (![Library shared].syncing) [[Library shared] syncNow]; [tv reloadData]; }
-      else if (ip.row == 2) [self confirm:@"Clear cache?" message:@"This forgets the saved Jellyfin song list and cover art, then downloads the list again. Your downloaded songs stay." action:@"Clear" handler:^{ [[Library shared] clearCache]; }];
-      break;
-    case SecLyrics:
-      if (ip.row == 1) [self confirm:@"Clear saved lyrics?" message:@"They will be looked up again the next time you play each song." action:@"Clear" handler:^{ [Lyrics clearCache]; }];
-      break;
-    case SecJellyfin:
-      if (ip.row == 0) { if (!jf.loggedIn) [[Library shared] signInFrom:self done:^(BOOL ok) { [tv reloadData]; }]; }
-      else [self confirm:@"Sign out of Jellyfin?" message:nil action:@"Sign Out" handler:^{ [jf signOut]; if ([Settings intFor:@"source"] != 0) [Settings setInt:0 for:@"source"]; else [[Library shared] reload]; [tv reloadData]; }];
-      break;
-    case SecListening:
-      if (ip.row == 0) [self.navigationController pushViewController:[StatsVC new] animated:YES];
-      else [self confirm:@"Reset listening stats?" message:@"Play counts and listening time will be erased. This can't be undone." action:@"Reset" handler:^{ [[Stats shared] reset]; }];
-      break;
-  }
+// Username and password go to Last.fm once, for a session key; the password isn't kept.
+- (void)lastFMSignIn:(NSString *)problem {
+  UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Sign in to Last.fm" message:problem ?: @"Songs you play will show up on your Last.fm profile." preferredStyle:UIAlertControllerStyleAlert];
+  [a addTextFieldWithConfigurationHandler:^(UITextField *f) {
+    f.placeholder = @"Username"; f.autocapitalizationType = UITextAutocapitalizationTypeNone; f.autocorrectionType = UITextAutocorrectionTypeNo;
+    f.text = [LastFM shared].userName;
+  }];
+  [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.placeholder = @"Password"; f.secureTextEntry = YES; }];
+  [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+  __weak UIAlertController *wa = a;
+  [a addAction:[UIAlertAction actionWithTitle:@"Sign In" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+    NSString *u = [wa.textFields[0].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet], *p = wa.textFields[1].text;
+    if (!u.length || !p.length) { [self lastFMSignIn:@"Enter your username and password."]; return; }
+    [[LastFM shared] signInUser:u password:p done:^(NSString *err) {
+      if (err) [self lastFMSignIn:err]; else [self.tableView reloadData];
+    }];
+  }]];
+  [self presentViewController:a animated:YES completion:nil];
 }
 @end

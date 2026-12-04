@@ -52,6 +52,9 @@ jobs:
           gmake clean package FINALPACKAGE=1
           ls -l packages
           echo "DEB=$(ls -t "$PWD"/packages/*.deb | head -1)" >> "$GITHUB_ENV"
+        env:   # Last.fm's API key and secret (optional: without them the Last.fm option is hidden)
+          LASTFM_KEY: ${{ secrets.LASTFM_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
 
       - name: Create the GitHub release
         uses: softprops/action-gh-release@v2

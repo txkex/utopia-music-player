@@ -144,11 +144,11 @@ def objc():
 #define GR(x, y, w, h) CGRectMake(s * (x), s * (y), s * (w), s * (h))
 static BOOL gGlyphPlain; // set while drawing the colored tiles: no glow there
 static UIImage *Glyph(int k, CGFloat s) {
-  // The theme's icon look: line weight, sharp or round corners, a soft glow, or chunky pixels (drawn on a coarse grid, then enlarged without smoothing).
-  NSString *fx = gGlyphPlain ? @"" : [Theme iconEffect]; BOOL pixel = [fx isEqualToString:@"pixel"], glow = [fx isEqualToString:@"glow"], sharp = [Theme iconSharp];
-  CGFloat wk = pixel ? 1.5 : [Theme iconWeight], full = s, dot = MAX(2, round(full / 14));
-  if (pixel) s = floor(full / dot); // drawn small, then every dot is snapped fully on or off and enlarged
-  UIGraphicsBeginImageContextWithOptions(CGSizeMake(s, s), NO, pixel ? 1 : 0);
+  // The theme's icon look: line weight, sharp or round corners, a soft glow, or hand-drawn pixel art.
+  NSString *fx = gGlyphPlain ? @"" : [Theme iconEffect]; BOOL glow = [fx isEqualToString:@"glow"], sharp = [Theme iconSharp];
+  if ([fx isEqualToString:@"pixel"]) { UIImage *px = PixelGlyph(k, s); if (px) return px; }   // PixelArt / PixelGlyph: dev/make_pixel_icons.py
+  CGFloat wk = [Theme iconWeight];
+  UIGraphicsBeginImageContextWithOptions(CGSizeMake(s, s), NO, 0);
   CGContextRef ctx = UIGraphicsGetCurrentContext();
   if (glow) CGContextSetShadowWithColor(ctx, CGSizeZero, MAX(2, s * .12), [UIColor colorWithWhite:0 alpha:.6].CGColor);
   [UIColor.blackColor setStroke]; [UIColor.blackColor setFill];
@@ -166,22 +166,6 @@ static UIImage *Glyph(int k, CGFloat s) {
   }
   UIImage *i = UIGraphicsGetImageFromCurrentImageContext();
   UIGraphicsEndImageContext();
-  if (pixel) { // snap each dot on or off, then enlarge with hard edges
-    size_t n = (size_t)s; uint8_t *buf = calloc(n * n * 4, 1);
-    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-    CGContextRef bc = CGBitmapContextCreate(buf, n, n, 8, n * 4, cs, kCGImageAlphaPremultipliedLast);
-    CGContextDrawImage(bc, CGRectMake(0, 0, n, n), i.CGImage);
-    for (size_t j = 0; j < n * n; j++) { uint8_t a = buf[j * 4 + 3] >= 110 ? 255 : 0; buf[j * 4] = buf[j * 4 + 1] = buf[j * 4 + 2] = 0; buf[j * 4 + 3] = a; }
-    CGImageRef snapped = CGBitmapContextCreateImage(bc);
-    CGContextRelease(bc); CGColorSpaceRelease(cs); free(buf);
-    UIGraphicsBeginImageContextWithOptions(CGSizeMake(full, full), NO, 0);
-    CGContextRef big = UIGraphicsGetCurrentContext();
-    CGContextSetInterpolationQuality(big, kCGInterpolationNone);
-    CGContextTranslateCTM(big, 0, s * dot); CGContextScaleCTM(big, 1, -1); // CGContextDrawImage draws bottom-up
-    CGContextDrawImage(big, CGRectMake(0, 0, s * dot, s * dot), snapped);
-    CGImageRelease(snapped);
-    i = UIGraphicsGetImageFromCurrentImageContext(); UIGraphicsEndImageContext();
-  }
   return [i imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 #undef GP

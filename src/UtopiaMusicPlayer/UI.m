@@ -4,20 +4,64 @@
 
 static NSString *Dur(double s) { int t = (int)(s + .5); return [NSString stringWithFormat:@"%d:%02d", t / 60, t % 60]; }
 
-// Icons drawn in code (no image files needed). Each theme picks a look: line weight, round or sharp corners, glow or pixels (Theme iconWeight / iconSharp / iconEffect).
+// Icons drawn in code (no image files needed). Each theme picks a look: line weight, round or sharp corners, glow or pixel art (Theme iconWeight / iconSharp / iconEffect).
 // 0 albums, 1 artists, 2 songs, 3 search, 4 close (chevron), 5 play, 6 pause, 7 next, 8 previous, 9 playlists, 10 lyrics,
 // 11 add to playlist, 12 more, 13 download, 14 stats, 15 settings, 16 code, 17 website, 18 up next, 19 sleep, 20 home,
 // 21 shuffle, 22 repeat, 23 heart, 24 heart (filled), 30 home (filled, selected tab), 31 albums (filled, selected tab).
 // Generated from a drawing script so the set stays consistent; edit the shapes together.
+// Pixel themes (Windows 95, Winamp, Game Boy, Commodore 64, Terminal): every icon is hand-drawn on a 16 x 16 grid (see
+// dev/make_pixel_icons.py) and each dot is drawn as a whole number of screen pixels, so the edges stay crisp at any size.
+static const char *PixelArt(int k) {
+  switch (k) {
+    case 0: return "...................##########....................##############..#............#..#....####....#..#...#....#...#..#..#......#..#..#..#..##..#..#..#..#..##..#..#..#..#......#..#..#...#....#...#..#....####....#..#............#..##############.................";
+    case 1: return "......................####...........######..........######..........######..........######...........####..........................................########.......##########.....############....############...##############..##############.................";
+    case 2: return "........................................#...............###.............#.##............#..#............#..#............#..#............#...............#...........#####..........######..........######..........#####........................................";
+    case 3: return "....................#####..........#.....#........#.......#......#.........#.....#.........#.....#.........#.....#.........#.....#.........#......#.......#........#.....###........#####.###..............###..............###..............##.................";
+    case 4: return "..................................................................##........##....###......###.....###....###.......###..###.........######...........####.............##.......................................................................................";
+    case 5: return "...................................##..............###.............#####...........######..........########........#########.......#########.......########........######..........#####...........###.............##...........................................";
+    case 6: return "...................................####..####......####..####......####..####......####..####......####..####......####..####......####..####......####..####......####..####......####..####......####..####......####..####...................................";
+    case 7: return ".................................................................##.....##.......###....###......#####..#####....######.######...######.######...#####..#####....###....###......##.....##......................................................................";
+    case 8: return ".....................................................................##.....##......###....###....#####..#####...######.######...######.######....#####..#####......###....###.......##.....##..................................................................";
+    case 9: return ".................##############..##############..................................##############..##############.............................###..#######....###..#######....#............####...........#####............####...................................";
+    case 10: return "..................................############...#............#..#............#..#..########..#..#............#..#..#####.....#..#............#..#............#...###.########......#.#.............##..............#...........................................";
+    case 11: return "................##############..##############..................................#########.......#########.................................##....######....##....######..#######.........#######...........##..............##....................................";
+    case 12: return ".................................................................................................###..###..###...###..###..###...###..###..###..................................................................................................................";
+    case 13: return ".....................######........###....###.....##........##....#....##....#...##....##....##..#.....##.....#..#..#..##..#..#..#..##.##.##..#..#...######...#..##...####...##...#....##....#....##........##.....###....###........######.....................";
+    case 14: return "......................................###.............###.............###.............###..###........###..###........###..###...###..###..###...###..###..###...###..###..###...###..###..###...###..###..###...###..###..###..................................";
+    case 15: return ".......##..............##.........###..##..###....############....############.....##########......###....###...######....############....######...###....###......##########.....############....############....###..##..###.........##..............##.......";
+    case 16: return ".........................................#...........#..###.........#...#..#.......#....#...#.....##....#...##...##.....#....##..##....#.....##...##...#....##.....#...#....#.......#..#...#.........###..#...........#.........................................";
+    case 17: return ".....................######........##..##..##.....#...#..#...#...#...#....#...#..#...#....#...#.#...#......#...##################...#......#...#.#...#....#...#..#...#....#...#...#...#..#...#.....##..##..##........######.....................................";
+    case 18: return ".................................##..............####..########..####..########..##..............................................##############..##############..................................##############..##############.................................";
+    case 19: return "......................#.............##.............###............####............#####..........######..........#######.........#########...#....###########.....###########......#########........#######...........###.......................................";
+    case 20: return ".......................##.............####...........##..##.........##....##.......##......##.....##........##...#.#........#.#....#........#......#........#......#...##...#......#...##...#......#...##...#......#...##...#......##########...................";
+    case 21: return "............................#...............##..##.......######...#.....#...##.....#...#....#.......#.#..............#..............#.#............#...#....#.....#.....#...##..##.......######.............##..............#...................................";
+    case 22: return "..........................#...............##......#########.#....#........##.....#........#......#...............#............#...............#......#........#.....##........#....#.#########......##...............#..........................................";
+    case 23: return "..................................####....####...#....#..#....#.#......##......##..............##..............#.#............#...#..........#.....#........#.......#......#.........#....#...........#..#.............##.......................................";
+    case 24: return "..................................####....####...######..######.################################################.##############...############.....##########.......########.........######...........####.............##.......................................";
+    case 30: return ".......................##.............####...........######.........########.......##########.....############...##############....##########......##########......####..####......####..####......####..####......####..####......####..####...................";
+    case 31: return "...................##########....................##############..##############..######....####..#####......###..####........##..####...##...##..####...##...##..####........##..#####......###..######....####..##############..##############.................";
+  }
+  return NULL;
+}
+static UIImage *PixelGlyph(int k, CGFloat s) {
+  const char *a = PixelArt(k); if (!a) return nil;
+  CGFloat sc = UIScreen.mainScreen.scale, d = MAX(1, lround(s * sc / 16)) / sc, side = d * 16;
+  UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, sc);
+  [UIColor.blackColor setFill];
+  for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) if (a[y * 16 + x] == '#') UIRectFill(CGRectMake(x * d, y * d, d, d));
+  UIImage *i = UIGraphicsGetImageFromCurrentImageContext(); UIGraphicsEndImageContext();
+  return [i imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+}
+
 #define GP(x, y) CGPointMake(s * (x), s * (y))
 #define GR(x, y, w, h) CGRectMake(s * (x), s * (y), s * (w), s * (h))
 static BOOL gGlyphPlain; // set while drawing the colored tiles: no glow there
 static UIImage *Glyph(int k, CGFloat s) {
-  // The theme's icon look: line weight, sharp or round corners, a soft glow, or chunky pixels (drawn on a coarse grid, then enlarged without smoothing).
-  NSString *fx = gGlyphPlain ? @"" : [Theme iconEffect]; BOOL pixel = [fx isEqualToString:@"pixel"], glow = [fx isEqualToString:@"glow"], sharp = [Theme iconSharp];
-  CGFloat wk = pixel ? 1.5 : [Theme iconWeight], full = s, dot = MAX(2, round(full / 14));
-  if (pixel) s = floor(full / dot); // drawn small, then every dot is snapped fully on or off and enlarged
-  UIGraphicsBeginImageContextWithOptions(CGSizeMake(s, s), NO, pixel ? 1 : 0);
+  // The theme's icon look: line weight, sharp or round corners, a soft glow, or hand-drawn pixel art.
+  NSString *fx = gGlyphPlain ? @"" : [Theme iconEffect]; BOOL glow = [fx isEqualToString:@"glow"], sharp = [Theme iconSharp];
+  if ([fx isEqualToString:@"pixel"]) { UIImage *px = PixelGlyph(k, s); if (px) return px; }
+  CGFloat wk = [Theme iconWeight];
+  UIGraphicsBeginImageContextWithOptions(CGSizeMake(s, s), NO, 0);
   CGContextRef ctx = UIGraphicsGetCurrentContext();
   if (glow) CGContextSetShadowWithColor(ctx, CGSizeZero, MAX(2, s * .12), [UIColor colorWithWhite:0 alpha:.6].CGColor);
   [UIColor.blackColor setStroke]; [UIColor.blackColor setFill];
@@ -188,22 +232,6 @@ static UIImage *Glyph(int k, CGFloat s) {
   }
   UIImage *i = UIGraphicsGetImageFromCurrentImageContext();
   UIGraphicsEndImageContext();
-  if (pixel) { // snap each dot on or off, then enlarge with hard edges
-    size_t n = (size_t)s; uint8_t *buf = calloc(n * n * 4, 1);
-    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-    CGContextRef bc = CGBitmapContextCreate(buf, n, n, 8, n * 4, cs, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
-    CGContextDrawImage(bc, CGRectMake(0, 0, n, n), i.CGImage);
-    for (size_t j = 0; j < n * n; j++) { uint8_t a = buf[j * 4 + 3] >= 110 ? 255 : 0; buf[j * 4] = buf[j * 4 + 1] = buf[j * 4 + 2] = 0; buf[j * 4 + 3] = a; }
-    CGImageRef snapped = CGBitmapContextCreateImage(bc);
-    CGContextRelease(bc); CGColorSpaceRelease(cs); free(buf);
-    UIGraphicsBeginImageContextWithOptions(CGSizeMake(full, full), NO, 0);
-    CGContextRef big = UIGraphicsGetCurrentContext();
-    CGContextSetInterpolationQuality(big, kCGInterpolationNone);
-    CGContextTranslateCTM(big, 0, s * dot); CGContextScaleCTM(big, 1, -1); // CGContextDrawImage draws bottom-up
-    CGContextDrawImage(big, CGRectMake(0, 0, s * dot, s * dot), snapped);
-    CGImageRelease(snapped);
-    i = UIGraphicsGetImageFromCurrentImageContext(); UIGraphicsEndImageContext();
-  }
   return [i imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 #undef GP
@@ -372,24 +400,25 @@ static void AlbumOptions(UIViewController *vc, Album *al) {
   [vc presentViewController:a animated:YES completion:nil];
 }
 
-// Recent searches (newest first, at most 10), shown under the search bar while it is empty.
+// Recent searches: the songs, albums and artists you opened from Search (newest first, at most 15), shown with their
+// pictures while the search bar is empty. Each is {k: song / album / artist, id: the song's uid (for an album, its first
+// song's), or the artist's name}.
 static NSString *const RecentsChangedNotification = @"RecentSearchesChanged";
-static NSArray<NSString *> *RecentList(void) { return [[NSUserDefaults standardUserDefaults] arrayForKey:@"recentSearches"] ?: @[]; }
-static void RecentSave(NSArray<NSString *> *a) {
-  [[NSUserDefaults standardUserDefaults] setObject:a forKey:@"recentSearches"];
+static NSArray<NSDictionary *> *RecentList(void) { return [[NSUserDefaults standardUserDefaults] arrayForKey:@"recentItems"] ?: @[]; }
+static void RecentSave(NSArray<NSDictionary *> *a) {
+  [[NSUserDefaults standardUserDefaults] setObject:a forKey:@"recentItems"];
   [[NSNotificationCenter defaultCenter] postNotificationName:RecentsChangedNotification object:nil];
 }
-static void RecentRemove(NSString *q) {
+static void RecentRemove(NSDictionary *it) {
   NSMutableArray *a = [NSMutableArray array];
-  for (NSString *s in RecentList()) if ([s caseInsensitiveCompare:q] != NSOrderedSame) [a addObject:s];
+  for (NSDictionary *x in RecentList()) if (![x isEqual:it]) [a addObject:x];
   RecentSave(a);
 }
-static void RecentAdd(NSString *q) {
-  q = [q stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-  if (q.length < 2) return;
-  NSMutableArray *a = [NSMutableArray arrayWithObject:q];
-  for (NSString *s in RecentList()) if ([s caseInsensitiveCompare:q] != NSOrderedSame) [a addObject:s];
-  while (a.count > 10) [a removeLastObject];
+static void RecentAdd(NSDictionary *it) {
+  if (![it[@"id"] length]) return;
+  NSMutableArray *a = [NSMutableArray arrayWithObject:it];
+  for (NSDictionary *x in RecentList()) if (![x isEqual:it]) [a addObject:x];
+  while (a.count > 15) [a removeLastObject];
   RecentSave(a);
 }
 
@@ -426,6 +455,7 @@ static void RecentAdd(NSString *q) {
 @property (nonatomic, copy) NSArray<Track *> *(^tracks)(void);   // enables the "Playlist" and "Download" swipe actions
 @property (nonatomic, copy) void (^del)(void);                   // enables the "Delete" swipe action
 @property (nonatomic, copy) void (^rename)(UIViewController *);  // enables the "Rename" swipe action
+@property (nonatomic, copy) NSDictionary *recent;                // opening it from Search adds it to the recent searches
 @end
 @implementation Row @end
 @interface Sec : NSObject
@@ -479,6 +509,9 @@ static Sec *S(NSString *t, NSArray *r) { Sec *s = [Sec new]; s.title = t; s.rows
 @property (nonatomic, copy) void (^rightTap)(UIViewController *);
 @property (nonatomic, copy) NSString *rightTitle2;                     // optional second button, to the left of the first (album pages: Download)
 @property (nonatomic, copy) void (^rightTap2)(UIViewController *);
+@property (nonatomic, copy) NSArray<NSString *> *segments;            // optional switch under the title (Downloads: Songs / Albums / Artists)
+@property (nonatomic) NSInteger segment;                               // which one is picked; build reads it
+@property (nonatomic, copy) NSString *segmentKey;                      // remembered in NSUserDefaults under this key
 @end
 
 @implementation ListVC {
@@ -509,6 +542,16 @@ static Sec *S(NSString *t, NSArray *r) { Sec *s = [Sec new]; s.title = t; s.rows
   if (self.leftTitle) self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:self.leftTitle style:UIBarButtonItemStylePlain target:self action:@selector(leftTapped)];
   self.navigationItem.leftItemsSupplementBackButton = YES; // keeps the Back button next to a left-hand action such as Download
   if (self.headLines) self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
+  if (self.segments.count && !self.headLines) {
+    if (self.segmentKey) self.segment = [[NSUserDefaults standardUserDefaults] integerForKey:self.segmentKey];
+    self.segment = MAX(0, MIN((NSInteger)self.segments.count - 1, self.segment));
+    UIView *h = [[UIView alloc] initWithFrame:CGRectMake(0, 0, UIScreen.mainScreen.bounds.size.width, 52)];
+    UISegmentedControl *sg = [[UISegmentedControl alloc] initWithItems:self.segments];
+    sg.selectedSegmentIndex = self.segment; sg.tintColor = ACCENT;
+    sg.frame = CGRectMake(16, 10, h.bounds.size.width - 32, 32); sg.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    [sg addTarget:self action:@selector(segmentChanged:) forControlEvents:UIControlEventValueChanged];
+    [h addSubview:sg]; tv.tableHeaderView = h;
+  }
   NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
   [nc addObserver:self selector:@selector(reload) name:LibraryChangedNotification object:nil];
   [nc addObserver:self selector:@selector(reload) name:PlaylistsChangedNotification object:nil];
@@ -520,14 +563,14 @@ static Sec *S(NSString *t, NSArray *r) { Sec *s = [Sec new]; s.title = t; s.rows
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
 - (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; if (_secs) [self.tableView reloadData]; } // refreshes the downloaded arrows
 - (void)rightTapped { if (self.rightTap) self.rightTap(self); }
+- (void)segmentChanged:(UISegmentedControl *)sg {
+  self.segment = sg.selectedSegmentIndex;
+  if (self.segmentKey) [[NSUserDefaults standardUserDefaults] setInteger:self.segment forKey:self.segmentKey];
+  [self reload];
+}
 - (void)leftTapped { if (self.leftTap) self.leftTap(self); }
 - (void)right2Tapped { if (self.rightTap2) self.rightTap2(self); }
-- (void)searchBarSearchButtonClicked:(UISearchBar *)sb { RecentAdd(sb.text); [sb resignFirstResponder]; }
-// Tapping a recent search fills the search bar and shows its results.
-- (void)setSearchText:(NSString *)t {
-  UISearchController *sc = self.navigationItem.searchController; if (!sc) return;
-  sc.searchBar.text = t; _q = t; [self reload];
-}
+- (void)searchBarSearchButtonClicked:(UISearchBar *)sb { [sb resignFirstResponder]; }
 - (void)updateSearchResultsForSearchController:(UISearchController *)sc { _q = sc.searchBar.text; [self reload]; }
 - (void)downloadsChanged { if (self.watchesDownloads) [self reload]; else [self.tableView reloadData]; } // cheap: only the visible rows are redrawn
 // Progress ticks twice a second: only the visible subtitles change, so a swipe in progress isn't interrupted by a full reload.
@@ -640,7 +683,8 @@ static Sec *S(NSString *t, NSArray *r) { Sec *s = [Sec new]; s.title = t; s.rows
 - (NSArray *)sectionIndexTitlesForTableView:(UITableView *)tv { return self.indexed ? [_secs valueForKey:@"title"] : nil; }
 - (void)tableView:(UITableView *)tv willDisplayHeaderView:(UIView *)v forSection:(NSInteger)s {
   UITableViewHeaderFooterView *h = (UITableViewHeaderFooterView *)v;
-  h.backgroundView = [UIView new]; h.backgroundView.backgroundColor = [BG colorWithAlphaComponent:.96]; h.textLabel.textColor = ACCENT;
+  h.backgroundView = [UIView new]; h.backgroundView.backgroundColor = UIColor.clearColor; h.textLabel.textColor = ACCENT;   // see-through: the theme shows behind
+  h.textLabel.layer.shadowColor = UIColor.blackColor.CGColor; h.textLabel.layer.shadowOpacity = .6; h.textLabel.layer.shadowRadius = 3; h.textLabel.layer.shadowOffset = CGSizeZero;
 }
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
   RowCell *c = [tv dequeueReusableCellWithIdentifier:@"r" forIndexPath:ip];
@@ -662,7 +706,7 @@ static Sec *S(NSString *t, NSArray *r) { Sec *s = [Sec new]; s.title = t; s.rows
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
   [tv deselectRowAtIndexPath:ip animated:YES];
   Row *r = _secs[ip.section].rows[ip.row];
-  if (self.searchable && _q.length) RecentAdd(_q); // opening a result keeps what was searched
+  if (self.searchable && r.recent) RecentAdd(r.recent); // what you open from Search shows up there next time
   if (r.tap) r.tap(self);
 }
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tv trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)ip {
@@ -786,7 +830,7 @@ static Row *AlbumRow(Album *a) {
   Row *r = [Row new]; r.title = a.title;
   NSInteger yr = AlbumYear(a);
   r.sub = yr ? [NSString stringWithFormat:@"%@ \u00B7 %ld", a.artist, (long)yr] : [NSString stringWithFormat:@"%@ \u00B7 %lu songs", a.artist, (unsigned long)a.tracks.count];
-  r.art = a.tracks.firstObject;
+  r.art = a.tracks.firstObject; if (r.art.uid) r.recent = @{@"k": @"album", @"id": r.art.uid};
   r.tap = ^(UIViewController *vc) { [vc.navigationController pushViewController:AlbumDetail(a) animated:YES]; };
   r.tracks = ^NSArray *{ return a.tracks; };
   return r;
@@ -827,6 +871,7 @@ static ListVC *ArtistDetail(Artist *x) {
 static Row *ArtistRow(Artist *x) {
   NSUInteger n = 0; for (Album *a in x.albums) n += a.tracks.count;
   Row *r = [Row new]; r.title = x.name; r.round = YES; r.art = x.albums.firstObject.tracks.firstObject;
+  if (x.name.length) r.recent = @{@"k": @"artist", @"id": x.name};
   r.sub = [NSString stringWithFormat:@"%lu albums \u00B7 %lu songs", (unsigned long)x.albums.count, (unsigned long)n];
   r.tap = ^(UIViewController *vc) { [vc.navigationController pushViewController:ArtistDetail(x) animated:YES]; };
   r.tracks = ^NSArray *{ return ArtistTracks(x); };
@@ -834,6 +879,7 @@ static Row *ArtistRow(Artist *x) {
 }
 static Row *SongRow(Track *t, NSArray<Track *> *queue) {
   Row *r = [Row new]; r.title = t.title; r.sub = [NSString stringWithFormat:@"%@ \u00B7 %@", t.artist, t.album]; r.art = t; r.song = t;
+  if (t.uid) r.recent = @{@"k": @"song", @"id": t.uid};
   r.tap = ^(UIViewController *vc) { [[Player shared] playQueue:queue index:[queue indexOfObject:t]]; };
   r.tracks = ^NSArray *{ return @[t]; };
   return r;
@@ -850,57 +896,144 @@ static NSArray<Sec *> *Grouped(NSArray *items, NSString *(^name)(id), Row *(^mk)
   }];
   NSMutableArray *out = [NSMutableArray array]; for (NSString *k in keys) [out addObject:S(k, g[k])]; return out;
 }
+UIViewController *MakeArtistScreen(NSString *name) { Artist *x = FindArtist(name); return x ? ArtistDetail(x) : nil; }
+UIViewController *MakeAlbumScreen(NSString *uid) { Album *a = FindAlbum([[Library shared] trackForUID:uid]); return a ? AlbumDetail(a) : nil; }
 static BOOL Hit(NSString *s, NSString *q) { return s.length && [s rangeOfString:q options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location != NSNotFound; }
 
 #pragma mark - Downloads screen
 
-// Everything saved on this iPod, plus what is downloading right now and what failed. root = YES when it is a tab of its own.
+// Downloaded songs grouped into albums, each {title, artist, tracks} (tracks in disc and track order), sorted by artist then title.
+static NSString *DLArtist(Track *t) { return t.albumArtist.length ? t.albumArtist : (t.artist.length ? t.artist : @"Unknown Artist"); }
+static NSArray<NSDictionary *> *DLAlbums(NSArray<Track *> *tracks) {
+  NSMutableDictionary<NSString *, NSMutableArray *> *g = [NSMutableDictionary dictionary]; NSMutableArray *order = [NSMutableArray array];
+  for (Track *t in tracks) {
+    NSString *k = [NSString stringWithFormat:@"%@\n%@", DLArtist(t), t.album ?: @""];
+    NSMutableArray *a = g[k]; if (!a) { a = [NSMutableArray array]; g[k] = a; [order addObject:k]; }
+    [a addObject:t];
+  }
+  NSMutableArray *out = [NSMutableArray array];
+  for (NSString *k in order) {
+    NSArray *tr = [g[k] sortedArrayUsingComparator:^NSComparisonResult(Track *a, Track *b) {
+      if (a.disc != b.disc) return a.disc < b.disc ? NSOrderedAscending : NSOrderedDescending;
+      if (a.number != b.number) return a.number < b.number ? NSOrderedAscending : NSOrderedDescending;
+      return [a.title localizedCaseInsensitiveCompare:b.title];
+    }];
+    Track *f = tr.firstObject;
+    [out addObject:@{@"title": f.album.length ? f.album : @"Unknown Album", @"artist": DLArtist(f), @"tracks": tr}];
+  }
+  [out sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+    NSComparisonResult r = [a[@"artist"] localizedCaseInsensitiveCompare:b[@"artist"]];
+    return r != NSOrderedSame ? r : [a[@"title"] localizedCaseInsensitiveCompare:b[@"title"]];
+  }];
+  return out;
+}
+static NSArray<Track *> *StillSaved(NSArray<Track *> *tracks) {
+  NSMutableArray *a = [NSMutableArray array]; for (Track *t in tracks) if ([[Downloads shared] isDownloaded:t]) [a addObject:t]; return a;
+}
+static void RemoveDownloads(NSArray<Track *> *tracks) { for (Track *t in tracks) [[Downloads shared] remove:t]; }
+// The downloaded songs of one album (or any set), playable offline.
+static ListVC *DLSongsPage(NSString *title, NSArray<Track *> *tracks, BOOL numbered) {
+  ListVC *v = [ListVC new]; v.title = title; v.watchesDownloads = YES; v.ownEmpty = YES; v.emptyText = @"None of these are downloaded anymore.";
+  v.rightTitle = @"Shuffle"; v.rightTap = ^(UIViewController *vc) { NSArray *t = StillSaved(tracks); if (t.count) [[Player shared] shuffleQueue:t]; };
+  v.build = ^NSArray *(NSString *q) {
+    NSArray<Track *> *still = StillSaved(tracks); NSMutableArray *rows = [NSMutableArray array];
+    for (NSUInteger i = 0; i < still.count; i++) {
+      Track *t = still[i]; Row *r = [Row new]; r.art = numbered ? nil : t; r.song = t;
+      r.title = numbered && t.number ? [NSString stringWithFormat:@"%ld  %@", (long)t.number, t.title] : t.title;
+      r.sub = [NSString stringWithFormat:@"%@ · %@", t.artist, t.quality.length ? t.quality : Dur(t.duration)];
+      r.tap = ^(UIViewController *vc) { [[Player shared] playQueue:still index:(NSInteger)i]; };
+      r.tracks = ^NSArray *{ return @[t]; };
+      r.del = ^{ [[Downloads shared] remove:t]; };
+      [rows addObject:r];
+    }
+    return rows.count ? @[S(nil, rows)] : @[];
+  };
+  return v;
+}
+static Row *DLAlbumRow(NSDictionary *al, BOOL showArtist) {
+  NSArray<Track *> *tr = al[@"tracks"]; Row *r = [Row new]; r.title = al[@"title"]; r.art = tr.firstObject;
+  NSString *n = [NSString stringWithFormat:@"%lu %@", (unsigned long)tr.count, tr.count == 1 ? @"song" : @"songs"];
+  r.sub = showArtist ? [NSString stringWithFormat:@"%@ · %@", al[@"artist"], n] : n;
+  r.tap = ^(UIViewController *vc) { [vc.navigationController pushViewController:DLSongsPage(al[@"title"], tr, YES) animated:YES]; };
+  r.tracks = ^NSArray *{ return StillSaved(tr); };
+  r.del = ^{ RemoveDownloads(tr); };
+  return r;
+}
+
+// Everything saved on this iPod, as songs, albums or artists, then what is downloading right now and what failed.
+// root = YES when it is a tab of its own.
 UIViewController *MakeDownloadsScreen(BOOL root) {
   ListVC *v = [ListVC new]; v.title = @"Downloads"; v.watchesDownloads = YES; v.ownEmpty = YES;
+  v.segments = @[@"Songs", @"Albums", @"Artists"]; v.segmentKey = @"downloadsView";
   v.emptyText = @"No downloads yet.\nSwipe a song, album or artist and tap Download,\nor tap Download on an album page.";
   void (^shuffle)(UIViewController *) = ^(UIViewController *vc) {
     NSArray<Track *> *t = [Downloads shared].tracks; if (!t.count) return;
     [[Player shared] shuffleQueue:t];
   };
-  if (root) { v.showSettings = YES; v.leftTitle = @"Shuffle"; v.leftTap = shuffle; }
+  if (root) { v.leftTitle = @"Shuffle"; v.leftTap = shuffle; }
   else { v.rightTitle = @"Shuffle"; v.rightTap = shuffle; }
+  __weak ListVC *wv = v;
   v.build = ^NSArray *(NSString *q) {
     Downloads *dl = [Downloads shared]; NSMutableArray *out = [NSMutableArray array];
     NSArray<Track *> *pend = dl.pending, *fail = dl.failed, *done = dl.tracks;
-    if (pend.count) {
-      NSMutableArray *rows = [NSMutableArray array];
-      for (Track *t in pend) {
-        Row *r = [Row new]; r.title = t.title; r.art = t;
-        double p = [dl progressFor:t]; unsigned long long got = [dl bytesFor:t];
-        NSString *st = p >= 0 ? [NSString stringWithFormat:@"%d%%", (int)(p * 100)] : (got ? FormatBytes(got) : @"Waiting\u2026");
-        r.sub = [NSString stringWithFormat:@"%@ \u00B7 %@", t.artist, st];
-        r.del = ^{ [[Downloads shared] cancel:t]; };
-        [rows addObject:r];
-      }
-      [out addObject:S([NSString stringWithFormat:@"Downloading \u00B7 %@", FormatCount((NSInteger)pend.count)], rows)];
-    }
-    if (fail.count) {
-      NSMutableArray *rows = [NSMutableArray array];
-      for (Track *t in fail) {
-        Row *r = [Row new]; r.title = t.title; r.art = t;
-        r.sub = [NSString stringWithFormat:@"%@ \u00B7 %@ \u00B7 tap to retry", t.artist, [dl failureFor:t] ?: @"Failed"];
-        r.tap = ^(UIViewController *vc) { [[Downloads shared] retry:t]; };
-        r.del = ^{ [[Downloads shared] cancel:t]; };
-        [rows addObject:r];
-      }
-      [out addObject:S(@"Failed", rows)];
-    }
     if (done.count) {
+      NSString *head = [NSString stringWithFormat:@"%@ %@ · %@", FormatCount((NSInteger)done.count), done.count == 1 ? @"song" : @"songs", FormatBytes(dl.totalBytes)];
       NSMutableArray *rows = [NSMutableArray array];
-      for (Track *t in done) {
+      NSInteger mode = wv.segment;
+      if (mode == 1) for (NSDictionary *al in DLAlbums(done)) [rows addObject:DLAlbumRow(al, YES)];
+      else if (mode == 2) {
+        NSMutableDictionary<NSString *, NSMutableArray *> *by = [NSMutableDictionary dictionary];
+        for (NSDictionary *al in DLAlbums(done)) { NSMutableArray *a = by[al[@"artist"]]; if (!a) { a = [NSMutableArray array]; by[al[@"artist"]] = a; } [a addObject:al]; }
+        for (NSString *name in [by.allKeys sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)]) {
+          NSArray *albums = by[name]; NSMutableArray<Track *> *all = [NSMutableArray array]; for (NSDictionary *al in albums) [all addObjectsFromArray:al[@"tracks"]];
+          Row *r = [Row new]; r.title = name; r.round = YES; r.art = all.firstObject;
+          r.sub = [NSString stringWithFormat:@"%lu %@ · %lu %@", (unsigned long)albums.count, albums.count == 1 ? @"album" : @"albums", (unsigned long)all.count, all.count == 1 ? @"song" : @"songs"];
+          r.tap = ^(UIViewController *vc) {
+            ListVC *a = [ListVC new]; a.title = name; a.watchesDownloads = YES; a.ownEmpty = YES; a.emptyText = @"None of these are downloaded anymore.";
+            a.rightTitle = @"Shuffle"; a.rightTap = ^(UIViewController *x) { NSArray *t = StillSaved(all); if (t.count) [[Player shared] shuffleQueue:t]; };
+            a.build = ^NSArray *(NSString *qq) {
+              NSMutableArray *rr = [NSMutableArray array];
+              for (NSDictionary *al in DLAlbums(StillSaved(all))) [rr addObject:DLAlbumRow(al, NO)];
+              return rr.count ? @[S(nil, rr)] : @[];
+            };
+            [vc.navigationController pushViewController:a animated:YES];
+          };
+          r.tracks = ^NSArray *{ return StillSaved(all); };
+          r.del = ^{ RemoveDownloads(all); };
+          [rows addObject:r];
+        }
+      } else for (Track *t in done) {
         Row *r = [Row new]; r.title = t.title; r.art = t;
-        r.sub = [NSString stringWithFormat:@"%@ \u00B7 %@", t.artist, t.quality.length ? t.quality : t.album];
+        r.sub = [NSString stringWithFormat:@"%@ · %@", t.artist, t.quality.length ? t.quality : t.album];
         r.tap = ^(UIViewController *vc) { [[Player shared] playQueue:done index:[done indexOfObject:t]]; };
         r.tracks = ^NSArray *{ return @[t]; };
         r.del = ^{ [[Downloads shared] remove:t]; };
         [rows addObject:r];
       }
-      [out addObject:S([NSString stringWithFormat:@"Downloaded \u00B7 %@ %@ \u00B7 %@", FormatCount((NSInteger)done.count), done.count == 1 ? @"song" : @"songs", FormatBytes(dl.totalBytes)], rows)];
+      [out addObject:S(head, rows)];
+    }
+    if (pend.count) {   // in progress and failed go at the bottom
+      NSMutableArray *rows = [NSMutableArray array];
+      for (Track *t in pend) {
+        Row *r = [Row new]; r.title = t.title; r.art = t;
+        double p = [dl progressFor:t]; unsigned long long got = [dl bytesFor:t];
+        NSString *st = p >= 0 ? [NSString stringWithFormat:@"%d%%", (int)(p * 100)] : (got ? FormatBytes(got) : @"Waiting…");
+        r.sub = [NSString stringWithFormat:@"%@ · %@", t.artist, st];
+        r.del = ^{ [[Downloads shared] cancel:t]; };
+        [rows addObject:r];
+      }
+      [out addObject:S([NSString stringWithFormat:@"Downloading · %@", FormatCount((NSInteger)pend.count)], rows)];
+    }
+    if (fail.count) {
+      NSMutableArray *rows = [NSMutableArray array];
+      for (Track *t in fail) {
+        Row *r = [Row new]; r.title = t.title; r.art = t;
+        r.sub = [NSString stringWithFormat:@"%@ · %@ · tap to retry", t.artist, [dl failureFor:t] ?: @"Failed"];
+        r.tap = ^(UIViewController *vc) { [[Downloads shared] retry:t]; };
+        r.del = ^{ [[Downloads shared] cancel:t]; };
+        [rows addObject:r];
+      }
+      [out addObject:S(@"Failed", rows)];
     }
     return out;
   };
@@ -1616,7 +1749,8 @@ static ListVC *PlaylistsRoot(void) {
 }
 - (void)tableView:(UITableView *)tv willDisplayHeaderView:(UIView *)v forSection:(NSInteger)s {
   UITableViewHeaderFooterView *h = (UITableViewHeaderFooterView *)v;
-  h.backgroundView = [UIView new]; h.backgroundView.backgroundColor = [BG colorWithAlphaComponent:.96]; h.textLabel.textColor = ACCENT;
+  h.backgroundView = [UIView new]; h.backgroundView.backgroundColor = UIColor.clearColor; h.textLabel.textColor = ACCENT;   // see-through: the theme shows behind
+  h.textLabel.layer.shadowColor = UIColor.blackColor.CGColor; h.textLabel.layer.shadowOpacity = .6; h.textLabel.layer.shadowRadius = 3; h.textLabel.layer.shadowOffset = CGSizeZero;
 }
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
   RowCell *c = [tv dequeueReusableCellWithIdentifier:@"r" forIndexPath:ip];
@@ -1671,19 +1805,25 @@ static ListVC *PlaylistsRoot(void) {
 - (void)viewDidLoad {
   [super viewDidLoad];
   self.view.backgroundColor = BG;
-  // Background: the cover blown up and blurred, darkened toward the bottom so the controls stay readable.
+  // Background, picked in Settings > Theme > Now Playing background: the cover blown up and blurred, or the theme's own
+  // background with its motion. Never both at once. Either way it's darkened toward the bottom so the controls stay readable.
   _bg = [UIImageView new]; _bg.contentMode = UIViewContentModeScaleAspectFill; _bg.clipsToBounds = YES; [self.view addSubview:_bg];
-  UIVisualEffectView *fx = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]]; fx.tag = 9; [self.view addSubview:fx];
-  if ([Theme animates]) {
-    // The blurred cover drifts and zooms very slowly, and the theme's own motion (stars, rain, petals...) plays over it.
+  if ([Settings intFor:@"npBackground"] == 1) {
+    _bg.hidden = YES;
+    UIView *theme = [Theme backgroundView];
+    if (theme) { theme.frame = self.view.bounds; theme.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; [self.view addSubview:theme]; }
+    else self.view.backgroundColor = ART;
+  } else {
+    UIVisualEffectView *fx = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]]; fx.tag = 9; [self.view addSubview:fx];
+  }
+  if ([Theme animates] && [Settings intFor:@"npBackground"] != 1) {
+    // The blurred cover drifts and zooms very slowly.
     CABasicAnimation *z = [CABasicAnimation animationWithKeyPath:@"transform"];
     CATransform3D t = CATransform3DMakeScale(1.18, 1.18, 1); t = CATransform3DTranslate(t, -14, 10, 0);
     z.fromValue = [NSValue valueWithCATransform3D:CATransform3DMakeScale(1.04, 1.04, 1)]; z.toValue = [NSValue valueWithCATransform3D:t];
     z.duration = 24; z.autoreverses = YES; z.repeatCount = HUGE_VALF; z.removedOnCompletion = NO;
     z.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
     [_bg.layer addAnimation:z forKey:@"drift"];
-    UIView *live = [Theme liveOverlay];
-    if (live) { live.frame = self.view.bounds; live.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight; [self.view addSubview:live]; }
   }
   _shade = [UIView new]; _shade.userInteractionEnabled = NO; [self.view addSubview:_shade];
   _shadeLayer = [CAGradientLayer layer];
@@ -2228,6 +2368,8 @@ static ListVC *PlaylistsRoot(void) {
 @interface HomeVC : UITableViewController @end
 @implementation HomeVC { NSArray<NSDictionary *> *_secs; } // each: title + albums (a shelf) or rows
 - (instancetype)init { self = [super initWithStyle:UITableViewStylePlain]; self.title = @"Home"; return self; }
+- (void)openStats { [self.navigationController pushViewController:[StatsVC new] animated:YES]; }
+- (void)openSettings { OpenSettings(self); }
 - (void)viewDidLoad {
   [super viewDidLoad];
   UITableView *tv = self.tableView;
@@ -2235,6 +2377,11 @@ static ListVC *PlaylistsRoot(void) {
   tv.contentInset = UIEdgeInsetsMake(0, 0, 76, 0); tv.scrollIndicatorInsets = tv.contentInset; // clear of the mini player
   [tv registerClass:[ShelfCell class] forCellReuseIdentifier:@"s"]; [tv registerClass:[RowCell class] forCellReuseIdentifier:@"r"];
   self.navigationItem.titleView = LogoTitle(); self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
+  // Listening Stats on the left, Settings on the right.
+  UIBarButtonItem *stats = [[UIBarButtonItem alloc] initWithImage:Glyph(14, 22) style:UIBarButtonItemStylePlain target:self action:@selector(openStats)];
+  UIBarButtonItem *gear = [[UIBarButtonItem alloc] initWithImage:Glyph(15, 22) style:UIBarButtonItemStylePlain target:self action:@selector(openSettings)];
+  stats.accessibilityLabel = @"Listening Stats"; gear.accessibilityLabel = @"Settings";
+  self.navigationItem.leftBarButtonItem = stats; self.navigationItem.rightBarButtonItem = gear;
   NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
   [nc addObserver:self selector:@selector(rebuild) name:LibraryChangedNotification object:nil];
   [self rebuild];
@@ -2304,9 +2451,10 @@ static ListVC *PlaylistsRoot(void) {
 - (CGFloat)tableView:(UITableView *)tv heightForHeaderInSection:(NSInteger)s { return 44; }
 - (UIView *)tableView:(UITableView *)tv viewForHeaderInSection:(NSInteger)s {
   UIView *h = [[UIView alloc] initWithFrame:CGRectMake(0, 0, tv.bounds.size.width, 44)];
-  h.backgroundColor = [BG colorWithAlphaComponent:.96];
+  h.backgroundColor = UIColor.clearColor;   // see-through: the theme shows behind
   UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(16, 12, tv.bounds.size.width - 32, 28)];
   l.text = _secs[s][@"title"]; l.font = [UIFont boldSystemFontOfSize:21]; l.textColor = UIColor.whiteColor; [h addSubview:l];
+  l.layer.shadowColor = UIColor.blackColor.CGColor; l.layer.shadowOpacity = .6; l.layer.shadowRadius = 3; l.layer.shadowOffset = CGSizeZero;
   return h;
 }
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
@@ -2333,57 +2481,21 @@ static ListVC *PlaylistsRoot(void) {
 }
 @end
 
-#pragma mark - More tab (Downloads, Listening Stats, Settings)
+#pragma mark - Logos for Settings > About
 
-// A rounded colored tile with one of the logos from LogoData.h (white on transparent) in the middle: GitHub and website rows.
-static UIImage *LogoTile(NSString *b64, UIColor *color) {
-  static NSMutableDictionary<NSString *, UIImage *> *cache;
+// The GitHub logo (0) or the website's T (1), white on transparent, from LogoData.h.
+UIImage *AboutLogo(NSInteger which) {
+  static NSMutableDictionary<NSNumber *, UIImage *> *cache;
   if (!cache) cache = [NSMutableDictionary dictionary];
-  NSString *key = [NSString stringWithFormat:@"%ld-%lu", (long)[Theme index], (unsigned long)b64.hash];
-  if (cache[key]) return cache[key];
-  NSData *d = [[NSData alloc] initWithBase64EncodedString:b64 options:NSDataBase64DecodingIgnoreUnknownCharacters];
-  UIImage *logo = d ? [UIImage imageWithData:d] : nil;
-  const CGFloat S = 56, G = 34;
+  if (cache[@(which)]) return cache[@(which)];
+  NSData *d = [[NSData alloc] initWithBase64EncodedString:which ? kTykeLogoB64 : kGitHubLogoB64 options:NSDataBase64DecodingIgnoreUnknownCharacters];
+  UIImage *logo = d ? [UIImage imageWithData:d] : nil; if (!logo) return nil;
+  const CGFloat S = 30;
   UIGraphicsBeginImageContextWithOptions(CGSizeMake(S, S), NO, 0);
-  [color setFill]; [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, S, S) cornerRadius:S * .2237 * MIN(1.3, [Theme radius])] fill];
-  if (logo) {
-    CGFloat k = MIN(G / logo.size.width, G / logo.size.height), w = logo.size.width * k, h = logo.size.height * k;
-    [logo drawInRect:CGRectMake((S - w) / 2, (S - h) / 2, w, h)];
-  }
+  CGFloat k = MIN(S / logo.size.width, S / logo.size.height), w = logo.size.width * k, h = logo.size.height * k;
+  [logo drawInRect:CGRectMake((S - w) / 2, (S - h) / 2, w, h)];
   UIImage *i = UIGraphicsGetImageFromCurrentImageContext(); UIGraphicsEndImageContext();
-  cache[key] = i; return i;
-}
-
-static void OpenLink(NSString *url) {
-  NSURL *u = [NSURL URLWithString:url]; if (!u) return;
-  [UIApplication.sharedApplication openURL:u options:@{} completionHandler:nil];
-}
-
-static ListVC *MoreRoot(void) {
-  ListVC *v = [ListVC new]; v.title = @"More"; v.watchesDownloads = YES; v.ownEmpty = YES;
-  v.build = ^NSArray *(NSString *q) {
-    Downloads *dl = [Downloads shared];
-    NSUInteger n = dl.tracks.count, p = dl.pending.count;
-    NSString *sub = n ? [NSString stringWithFormat:@"%@ %@ \u00B7 %@", FormatCount((NSInteger)n), n == 1 ? @"song" : @"songs", FormatBytes(dl.totalBytes)] : @"None yet";
-    if (p) sub = [NSString stringWithFormat:@"%@ \u00B7 %lu downloading", n ? sub : @"Nothing saved yet", (unsigned long)p];
-    Row *downloads = [Row new]; downloads.title = @"Downloads"; downloads.sub = sub; downloads.chevron = YES;
-    downloads.image = IconTile(13, [UIColor colorWithRed:.2 green:.45 blue:.85 alpha:1]);
-    downloads.tap = ^(UIViewController *vc) { [vc.navigationController pushViewController:MakeDownloadsScreen(NO) animated:YES]; };
-    Row *stats = [Row new]; stats.title = @"Listening Stats"; stats.sub = @""; stats.chevron = YES;
-    stats.image = IconTile(14, [UIColor colorWithRed:.18 green:.64 blue:.38 alpha:1]);
-    stats.tap = ^(UIViewController *vc) { [vc.navigationController pushViewController:[StatsVC new] animated:YES]; };
-    Row *settings = [Row new]; settings.title = @"Settings"; settings.sub = @""; settings.chevron = YES;
-    settings.image = IconTile(15, [UIColor colorWithWhite:.42 alpha:1]);
-    settings.tap = ^(UIViewController *vc) { OpenSettings(vc); };
-    Row *gh = [Row new]; gh.title = @"GitHub"; gh.sub = @"github.com/txkex";
-    gh.image = LogoTile(kGitHubLogoB64, [UIColor colorWithRed:.14 green:.16 blue:.19 alpha:1]);
-    gh.tap = ^(UIViewController *vc) { OpenLink(@"https://github.com/txkex"); };
-    Row *web = [Row new]; web.title = @"Website"; web.sub = @"tyke.lol";
-    web.image = LogoTile(kTykeLogoB64, [UIColor colorWithRed:.55 green:.3 blue:.85 alpha:1]);
-    web.tap = ^(UIViewController *vc) { OpenLink(@"https://tyke.lol/"); };
-    return @[S(nil, @[downloads, stats, settings]), S(@"Links", @[gh, web])];
-  };
-  return v;
+  cache[@(which)] = i; return i;
 }
 
 #pragma mark - App delegate
@@ -2448,7 +2560,7 @@ static ListVC *MoreRoot(void) {
   return YES;
 }
 // A new theme: every screen read its colors, fonts and artwork when it was made, so build the whole interface again,
-// then bring the person back to Settings in the More tab, where they picked it.
+// then bring the person back to Settings (from the Home tab), where they picked it.
 - (void)settingChanged:(NSNotification *)n {
   BOOL live = [n.userInfo[@"key"] isEqual:@"liveThemes"]; // the Animated backgrounds switch: rebuild too, then back to Settings
   if (![n.userInfo[@"key"] isEqual:@"theme"] && !live) return;
@@ -2458,7 +2570,7 @@ static ListVC *MoreRoot(void) {
       [self buildInterface];
       [Theme dressWindow:self.window];
       UITabBarController *t = (UITabBarController *)self.window.rootViewController;
-      t.selectedIndex = t.viewControllers.count - 1;
+      t.selectedIndex = 0;
       UINavigationController *more = (UINavigationController *)t.selectedViewController;
       [more pushViewController:[SettingsVC new] animated:NO];
       if (!live) [more pushViewController:[ThemePickerVC new] animated:NO];
@@ -2475,18 +2587,21 @@ static ListVC *MoreRoot(void) {
   songs.build = ^NSArray *(NSString *q) { NSArray *all = lib.songs; return Grouped(all, ^NSString *(id x) { return ((Track *)x).title; }, ^Row *(id x) { return SongRow(x, all); }); };
   ListVC *search = [ListVC new]; search.title = @"Search"; search.searchable = YES; search.emptyText = @"Search your songs, albums, and artists.";
   search.build = ^NSArray *(NSString *q) {
-    if (!q.length) { // nothing typed yet: show the recent searches
+    if (!q.length) { // nothing typed yet: the songs, albums and artists you opened from here before
       NSMutableArray *rows = [NSMutableArray array];
-      for (NSString *s in RecentList()) {
-        Row *r = [Row new]; r.title = s;
-        r.tap = ^(UIViewController *vc) { RecentAdd(s); [(ListVC *)vc setSearchText:s]; };
-        r.del = ^{ RecentRemove(s); };
+      for (NSDictionary *it in RecentList()) {
+        NSString *k = it[@"k"], *ident = it[@"id"]; Row *r = nil;
+        if ([k isEqual:@"song"]) { Track *t = [lib trackForUID:ident]; if (t) { r = SongRow(t, @[t]); r.sub = [NSString stringWithFormat:@"Song · %@", t.artist]; } }
+        else if ([k isEqual:@"album"]) { Album *a = FindAlbum([lib trackForUID:ident]); if (a) { r = AlbumRow(a); r.sub = [NSString stringWithFormat:@"Album · %@", a.artist]; } }
+        else if ([k isEqual:@"artist"]) { Artist *x = FindArtist(ident); if (x) { r = ArtistRow(x); r.sub = @"Artist"; } }
+        if (!r) continue; // not in the current music source
+        r.del = ^{ RecentRemove(it); };
         [rows addObject:r];
       }
       if (!rows.count) return @[];
-      Row *clear = [Row new]; clear.title = @"Clear Recent Searches"; clear.tap = ^(UIViewController *vc) { RecentSave(@[]); };
+      Row *clear = [Row new]; clear.title = @"Clear Recent"; clear.tap = ^(UIViewController *vc) { RecentSave(@[]); };
       [rows addObject:clear];
-      return @[S(@"Recent Searches", rows)];
+      return @[S(@"Recent", rows)];
     }
     NSMutableArray *ar = [NSMutableArray array], *al = [NSMutableArray array], *tr = [NSMutableArray array], *so = [NSMutableArray array], *out = [NSMutableArray array];
     for (Artist *x in lib.artists) if (Hit(x.name, q)) [ar addObject:ArtistRow(x)];
@@ -2499,7 +2614,7 @@ static ListVC *MoreRoot(void) {
   };
   MainTabs *t = [MainTabs new];
   LibraryVC *library = [LibraryVC new]; library.artists = artists; library.songs = songs;
-  t.viewControllers = @[[self nav:[HomeVC new] icon:20], [self nav:library icon:0], [self nav:PlaylistsRoot() icon:9], [self nav:search icon:3], [self nav:MoreRoot() icon:12]];
+  t.viewControllers = @[[self nav:[HomeVC new] icon:20], [self nav:library icon:0], [self nav:PlaylistsRoot() icon:9], [self nav:MakeDownloadsScreen(YES) icon:13], [self nav:search icon:3]];
   t.selectedIndex = MAX(0, MIN(4, [[NSUserDefaults standardUserDefaults] integerForKey:@"lastTab"]));
   t.delegate = self;
   [Theme dressTabs:t.tabBar];

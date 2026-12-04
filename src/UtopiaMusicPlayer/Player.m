@@ -82,7 +82,9 @@ static NSString *QueuePath(void) {
   }
   if (isLocal) *isLocal = local;
   if (!url) return nil;
-  AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:nil];
+  // Precise timing: without it, seeking in a variable-bitrate MP3 guesses where in the file a time is, lands in the wrong
+  // place, and the clock no longer matches what you hear.
+  AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:@{AVURLAssetPreferPreciseDurationAndTimingKey: @YES}];
   AVPlayerItem *item = [AVPlayerItem playerItemWithAsset:asset];
   item.audioTimePitchAlgorithm = @"Spectral"; // AVAudioTimePitchAlgorithmSpectral: other speeds keep the singer's pitch
   [Eq attachToItem:item asset:asset];         // equalizer runs on every song, local or Jellyfin
@@ -210,7 +212,11 @@ static NSString *QueuePath(void) {
   if (n >= 0) [self load:n]; else [self pause];
 }
 - (void)previous { if (_i == 0 || self.time > 3) [self seek:0]; else [self load:_i - 1]; }
-- (void)seek:(double)t { _resumeAt = 0; [self endFade]; [_p seekToTime:CMTimeMakeWithSeconds(t, 600)]; [self updateInfo]; }
+- (void)seek:(double)t {
+  _resumeAt = 0; [self endFade];
+  [_p seekToTime:CMTimeMakeWithSeconds(t, 600) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];   // exactly there, not the nearest guess
+  [self updateInfo];
+}
 - (void)setSpeed:(float)s {
   _speed = MAX(.5f, MIN(2.f, s));
   if (_p.rate > 0) _p.rate = _speed;
@@ -271,9 +277,13 @@ static NSString *QueuePath(void) {
       if (nx >= 0) [self load:nx play:NO]; else [self publish];
       return;
     }
-    NSInteger nx = [self indexAfter:self->_i];
-    if (nx >= 0) [self load:nx]; else [self publish]; // end of the queue
+    [self songOver];
   });
+}
+// The song is over: the next one, or stop at the end of the queue.
+- (void)songOver {
+  NSInteger nx = [self indexAfter:_i];
+  if (nx >= 0) [self load:nx]; else { [_p pause]; [_p removeAllItems]; _curItem = nil; [self publish]; } // end of the queue
 }
 - (void)failed:(NSNotification *)n {
   AVPlayerItem *it = n.object;
@@ -306,6 +316,12 @@ static NSString *QueuePath(void) {
   if (_tickCount % 4 == 0 && !_quietStart) [[Stats shared] tickTrack:self.current playing:self.playing];
   if (_tickCount % 40 == 0 && self.playing) [self savePosition]; // every 10 s
   if (self.sleepAt > 0 && Now() >= self.sleepAt) { _sleepAt = 0; [self pause]; [self publish]; }
+  // A stream converted on the fly has no real length, so after a seek its clock can drift from the song. The library knows
+  // the song's real length: once the clock runs past it, the song is over.
+  if (!_fading && self.playing && self.current.duration > 0 && self.time > self.current.duration + 1.5) {
+    if (self.sleepAfterSong) { _sleepAfterSong = NO; NSInteger nx = [self indexAfter:_i]; if (nx >= 0) [self load:nx play:NO]; else [self pause]; [self publish]; }
+    else [self songOver];
+  }
   NSInteger cf = [Settings intFor:@"crossfade"];
   if (cf > 0 && !_fading && self.playing && !self.sleepAfterSong) {
     double d = self.duration, left = (d - self.time) / MAX(.5f, _speed);
