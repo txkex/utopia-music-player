@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6
+
+- New package description in Sileo, Zebra and Cydia.
+
 ## 0.3.5
 
 - **Downloads:** downloaded albums and artists open the same pages as the rest of your library, with the cover, Play and Shuffle. Albums in Downloads follow your album view setting (Grid, List or Cover Flow).
