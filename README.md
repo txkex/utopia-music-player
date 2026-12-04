@@ -16,7 +16,7 @@ One library, a 10-band equalizer, synced lyrics, playlists, and 28 themes that m
 
 <br>
 
-<img src="docs/img/showcase.gif" width="100%" alt="Utopia in six of its themes, recorded on an iPod touch">
+<img src="docs/img/showcase.gif" width="100%" alt="Utopia in five of its themes, recorded on an iPod touch">
 
 </div>
 
@@ -99,24 +99,23 @@ Covers and years come from your files and Jellyfin. Utopia only looks online (iT
 
 ## Themes
 
-A theme changes the colors, typeface, icons, the mini player, and an **animated background**. Here are 6 of the 28, recorded on an iPod touch:
+A theme changes the colors, typeface, icons, the mini player, and an **animated background**. Here are 5 of the 28, recorded on an iPod touch:
 
 <div align="center">
 <table>
 <tr>
-<td align="center"><img src="docs/img/theme-utopia.gif" width="160" alt="Utopia theme"><br><b>Utopia</b></td>
 <td align="center"><img src="docs/img/theme-vaporwave.gif" width="160" alt="Vaporwave theme"><br><b>Vaporwave</b></td>
 <td align="center"><img src="docs/img/theme-cosmic.gif" width="160" alt="Cosmic theme"><br><b>Cosmic</b></td>
+<td align="center"><img src="docs/img/theme-blood-moon.gif" width="160" alt="Blood Moon theme"><br><b>Blood Moon</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/img/theme-blood-moon.gif" width="160" alt="Blood Moon theme"><br><b>Blood Moon</b></td>
 <td align="center"><img src="docs/img/theme-itunes.gif" width="160" alt="iTunes theme"><br><b>iTunes</b></td>
 <td align="center"><img src="docs/img/theme-game-boy.gif" width="160" alt="Game Boy theme"><br><b>Game Boy</b></td>
 </tr>
 </table>
 </div>
 
-**Also included:** Lo-Fi Rain, Sakura, Terminal, Aurora, Deep Sea, Frutiger Aero, Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, Zune, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome and Cassette. Themes named after a product are inspired by its style and not affiliated with it.
+**Also included:** Utopia, Lo-Fi Rain, Sakura, Terminal, Aurora, Deep Sea, Frutiger Aero, Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, Zune, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome and Cassette. Themes named after a product are inspired by its style and not affiliated with it.
 
 Animation turns off with **Settings > Theme > Animated backgrounds**, and on its own with Reduce Motion or Low Power Mode.
 
