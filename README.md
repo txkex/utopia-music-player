@@ -24,10 +24,10 @@ One library, a 10-band equalizer, synced lyrics, playlists, and 28 themes that m
 
 ## Install
 
-**From the repo** (recommended: you get updates automatically). Add this source in **Sileo**, **Zebra** or **Cydia**, then install **Utopia**:
+**From the repo** (recommended: you get updates automatically). Add this source in **Sileo**, **Zebra** or **Cydia**, then install **Utopia** (type it with the capitals, as shown):
 
 ```
-https://cdn.jsdelivr.net/gh/txkex/utopia-music-player@main/docs/
+https://txkex.github.io/Utopia-Music-Player/
 ```
 
 Or open the [install page](https://txkex.github.io/Utopia-Music-Player/) on your device and tap *Add to Sileo*.
