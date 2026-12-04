@@ -170,7 +170,7 @@ static NSDictionary *FXSpecAt(NSInteger index) {
 static NSDictionary *FXSpec(void) { return FXSpecAt([Theme index]); }
 
 // Icon look per theme, by theme number: line weight, sharp corners, effect (glow / pixel) and the colored row tiles (grad / flat / gloss).
-// Generated with make_icons.py, which also draws a preview of every theme's icons.
+// Generated with dev/make_icons.py, which also draws a preview of every theme's icons.
 static NSDictionary *IconSpec(void) {
   static NSArray<NSDictionary *> *specs; static dispatch_once_t once;
   dispatch_once(&once, ^{ specs = @[

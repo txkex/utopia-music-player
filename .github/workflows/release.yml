@@ -1,0 +1,75 @@
+# Builds Utopia and publishes it. Push a tag like v0.3.0 (matching Version: in src/UtopiaMusicPlayer/control), or run it by hand
+# from the Actions tab. It:
+#   1. builds the .deb with Theos on a Mac runner,
+#   2. creates a GitHub Release for the tag with the .deb attached,
+#   3. adds the .deb to the APT repo in docs/ and pushes that to main, so Sileo / Zebra / Cydia see the update.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.3.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out the tag
+        id: tag
+        run: |
+          TAG="${{ github.event.inputs.tag }}"; [ -n "$TAG" ] || TAG="${GITHUB_REF_NAME}"
+          VER="$(grep '^Version:' src/UtopiaMusicPlayer/control | cut -d' ' -f2)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ "v$VER" != "$TAG" ]; then echo "::warning::Tag $TAG doesn't match Version: $VER in control"; fi
+
+      - name: Install Theos
+        run: |
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"; THEOS="$HOME/theos"
+          brew install ldid make dpkg xz
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          curl -sL https://github.com/theos/sdks/archive/master.tar.gz | tar -xz -C "$RUNNER_TEMP"
+          mkdir -p "$THEOS/sdks" && mv "$RUNNER_TEMP"/sdks-master/*.sdk "$THEOS/sdks/"
+          ls "$THEOS/sdks"
+
+      - name: Build the package
+        working-directory: src/UtopiaMusicPlayer
+        run: |
+          gmake clean package FINALPACKAGE=1
+          ls -l packages
+          echo "DEB=$(ls -t "$PWD"/packages/*.deb | head -1)" >> "$GITHUB_ENV"
+
+      - name: Create the GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: Utopia ${{ steps.tag.outputs.tag }}
+          files: ${{ env.DEB }}
+          body: |
+            **Install from the repo** (gets updates automatically): add `https://txkex.github.io/Utopia-Music-Player/` in Sileo, Zebra or Cydia, or open the [install page](https://txkex.github.io/Utopia-Music-Player/) on your device.
+
+            **Or install this file directly:** download the `.deb` below and open it in Filza, or run `dpkg -i` on it over SSH, then `uicache -a`.
+
+            Requires a jailbroken device on iOS 12 or later. See [CHANGELOG.md](https://github.com/txkex/Utopia-Music-Player/blob/main/CHANGELOG.md) for what's new.
+
+      - name: Add it to the APT repo
+        run: |
+          cp "$DEB" "$RUNNER_TEMP/"
+          git fetch origin main && git checkout -B main origin/main
+          mkdir -p docs/debs && cp "$RUNNER_TEMP/$(basename "$DEB")" docs/debs/
+          bash scripts/index-repo.sh
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git commit -m "Repo: add $(basename "$DEB")" || echo "Nothing new to commit"
+          git push origin main
