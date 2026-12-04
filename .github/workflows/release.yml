@@ -56,7 +56,7 @@ jobs:
           name: Utopia ${{ steps.tag.outputs.tag }}
           files: ${{ env.DEB }}
           body: |
-            **Install from the repo** (gets updates automatically): add `https://txkex.github.io/Utopia-Music-Player/` in Sileo, Zebra or Cydia, or open the [install page](https://txkex.github.io/Utopia-Music-Player/) on your device.
+            **Install from the repo** (gets updates automatically): add `https://cdn.jsdelivr.net/gh/txkex/utopia-music-player@main/docs/` in Sileo, Zebra or Cydia, or open the [install page](https://txkex.github.io/Utopia-Music-Player/) on your device.
 
             **Or install this file directly:** download the `.deb` below and open it in Filza, or run `dpkg -i` on it over SSH, then `uicache -a`.
 
@@ -73,3 +73,11 @@ jobs:
           git add docs
           git commit -m "Repo: add $(basename "$DEB")" || echo "Nothing new to commit"
           git push origin main
+
+      - name: Refresh the mirror Sileo reads from
+        run: |
+          for n in Utopia-Music-Player utopia-music-player; do
+            for f in Release Packages Packages.gz Packages.bz2 Packages.xz; do
+              curl -s -o /dev/null "https://purge.jsdelivr.net/gh/txkex/$n@main/docs/$f" || true
+            done
+          done
