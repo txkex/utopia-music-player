@@ -747,48 +747,48 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
   UIColor *tint = fx[@"tint"] ?: [Theme accent], *tint2 = fx[@"tint2"] ?: tint, *acc = [Theme accent];
 
   if ([st isEqualToString:@"miniSheen"]) {                    // the mini player: a glint across its surface now and then
-    Sheen(L, sz, .13, 9, .35);
+    Sheen(L, sz, .2, 7, .35);
 
   } else if ([st isEqualToString:@"plain"]) {                 // plain themes: one faint light in the accent color, drifting
     if ([Theme radius] <= 0) return;                          // Windows 95 stays perfectly still
-    Orb(L, CGPointMake(W * .2, H * .1), W * .8, 1, Fade(acc, .16), CGVectorMake(W * .15, H * .05), 14);
+    Orb(L, CGPointMake(W * .2, H * .1), W * .9, 1, Fade(acc, .3), CGVectorMake(W * .25, H * .08), 11);
 
   } else if ([st isEqualToString:@"glow"]) {                  // Utopia: the two glows drift and breathe, specks of light rise
-    Orb(L, CGPointMake(0, 0), W * 1.1, 1, Fade(tint, .7), CGVectorMake(W * .12, H * .06), 11);
-    Orb(L, CGPointMake(W, H * .12), W * .95, 1, Fade(tint2, .7), CGVectorMake(W * .1, H * .08), 13);
-    CAEmitterCell *c = Cell(DotImage(K(1, 1, 1, .5), 1.5), 1.2, 14, 14, 8, -M_PI_2, .5);
+    Orb(L, CGPointMake(0, 0), W * 1.2, 1, Fade(tint, 1.4), CGVectorMake(W * .2, H * .1), 9);
+    Orb(L, CGPointMake(W, H * .12), W * 1.05, 1, Fade(tint2, 1.4), CGVectorMake(W * .18, H * .12), 11);
+    CAEmitterCell *c = Cell(DotImage(K(1, 1, 1, .85), 2), 3.5, 14, 22, 10, -M_PI_2, .5);
     c.scaleRange = .5; c.alphaRange = .4; c.alphaSpeed = -.035;
     Emitter(L, sz, H + 4, @[c], 14);
 
   } else if ([st isEqualToString:@"fade"]) {                  // Spotify / Amazon / Pandora: the color wash breathes
-    Orb(L, CGPointMake(W * .5, 0), W * 1.05, 1.4, Fade(tint, .55), CGVectorMake(W * .14, H * .03), 10);
+    Orb(L, CGPointMake(W * .5, 0), W * 1.15, 1.4, Fade(tint, .9), CGVectorMake(W * .22, H * .06), 8);
 
   } else if ([st isEqualToString:@"aero"]) {                  // Frutiger Aero: the sun glare pulses, bubbles float up
-    Orb(L, CGPointMake(W * .85, H * .05), W * .8, 1, K(1, 1, 1, .3), CGVectorMake(W * .03, H * .02), 7);
-    CAEmitterCell *c = Cell(BubbleImage(K(1, 1, 1, .35), 18), .7, 26, 22, 10, -M_PI_2, .25);
+    Orb(L, CGPointMake(W * .85, H * .05), W * .9, 1, K(1, 1, 1, .5), CGVectorMake(W * .05, H * .03), 6);
+    CAEmitterCell *c = Cell(BubbleImage(K(1, 1, 1, .6), 20), 1.6, 26, 30, 12, -M_PI_2, .25);
     c.scale = .7; c.scaleRange = .5; c.xAcceleration = 1.5;
     Emitter(L, sz, H + 40, @[c], 26);
 
   } else if ([st isEqualToString:@"outrun"]) {                // Vaporwave: the neon grid rolls toward you, the sun shimmers, stars blink
     CGFloat hz = H * .58;
-    Orb(L, CGPointMake(W * .5, hz - W * .02), W * .5, 1, K(1, .35, .65, .35), CGVectorMake(0, 0), 4);
-    Twinkles(L, CGRectMake(0, 0, W, hz * .7), 26, K(1, 1, 1, 1), 61);
-    if (!overlay) for (int i = 0; i < 6; i++) {
-      CALayer *line = [CALayer layer]; line.backgroundColor = Fade(tint, 1.5).CGColor;
-      line.bounds = CGRectMake(0, 0, W, 1.4); line.position = CGPointMake(W / 2, hz); [L addSublayer:line];
+    Orb(L, CGPointMake(W * .5, hz - W * .02), W * .5, 1, K(1, .35, .65, .6), CGVectorMake(0, 0), 3);
+    Twinkles(L, CGRectMake(0, 0, W, hz * .7), 45, K(1, 1, 1, 1), 61);
+    if (!overlay) for (int i = 0; i < 10; i++) {
+      CALayer *line = [CALayer layer]; line.backgroundColor = Fade(tint, 1.8).CGColor;
+      line.bounds = CGRectMake(0, 0, W, 2); line.position = CGPointMake(W / 2, hz); [L addSublayer:line];
       CABasicAnimation *y = Loop(@"position.y", @(hz), @(H + 2), 3, NO);
-      y.timingFunction = [CAMediaTimingFunction functionWithControlPoints:.55 :0 :1 :1]; y.timeOffset = i * .5;
-      CABasicAnimation *o = Loop(@"opacity", @0, @1, 3, NO); o.timeOffset = i * .5;
+      y.timingFunction = [CAMediaTimingFunction functionWithControlPoints:.55 :0 :1 :1]; y.timeOffset = i * .3;
+      CABasicAnimation *o = Loop(@"opacity", @0, @1, 3, NO); o.timeOffset = i * .3;
       [line addAnimation:y forKey:@"y"]; [line addAnimation:o forKey:@"o"];
     }
 
   } else if ([st isEqualToString:@"wave"]) {                  // SoundCloud: the waveform scrolls by and pulses
-    Orb(L, CGPointMake(W * .5, -H * .05), W * 1.1, 1, K(1, .33, 0, .12), CGVectorMake(W * .08, 0), 9);
+    Orb(L, CGPointMake(W * .5, -H * .05), W * 1.1, 1, K(1, .33, 0, .25), CGVectorMake(W * .12, 0), 7);
     if (overlay) return;
     CGFloat bh = H * .24; int nb = (int)(W / 5); CGFloat hs[400], *hp = hs; uint32_t s = 9;
     for (int i = 0; i < nb && i < 400; i++) { CGFloat t = i / (CGFloat)nb; hs[i] = 6 + (fabs(sin(t * M_PI * 6) * cos(t * M_PI * 2 + 1)) * .6 + Rnd(&s) * .4) * H * .09; }
     UIImage *bars = DrawImage(CGSizeMake(W * 2, bh), 0, ^(CGContextRef c) {
-      [K(1, .33, 0, .13) setFill];
+      [K(1, .33, 0, .3) setFill];
       for (int k = 0; k < 2; k++) for (int i = 0; i < nb && i < 400; i++) CGContextFillRect(c, CGRectMake(k * W + i * 5 + 1, bh / 2 - hp[i], 2.4, hp[i] * 2));
     });
     CALayer *l = [CALayer layer]; l.contents = (__bridge id)CG(bars); l.bounds = CGRectMake(0, 0, W * 2, bh); l.position = CGPointMake(W, H * .80); [L addSublayer:l];
@@ -796,39 +796,39 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
     [l addAnimation:Loop(@"transform.scale.y", @.8, @1.15, .9, YES) forKey:@"pulse"];
 
   } else if ([st isEqualToString:@"brushed"]) {               // Winamp / iTunes: light glances off the metal
-    Sheen(L, sz, .09, 8, .3);
+    Sheen(L, sz, .18, 6, .3);
 
   } else if ([st isEqualToString:@"bliss"]) {                 // Windows XP: clouds drift across the sky
     uint32_t s = 15;
     for (int i = 0; i < 5; i++) {
-      CGFloat r = 34 + Rnd(&s) * 46, y = Rnd(&s) * H * .5, half = r * 2.4, dur = 55 + Rnd(&s) * 45;
-      CALayer *cl = Orb(L, CGPointMake(-half, y), r, 2.4, K(1, 1, 1, .32), CGVectorMake(0, 0), 9 + i);
+      CGFloat r = 34 + Rnd(&s) * 46, y = Rnd(&s) * H * .5, half = r * 2.4, dur = 30 + Rnd(&s) * 25;
+      CALayer *cl = Orb(L, CGPointMake(-half, y), r, 2.4, K(1, 1, 1, .5), CGVectorMake(0, 0), 9 + i);
       CABasicAnimation *a = Loop(@"position.x", @(-half), @(W + half), dur, NO); a.timeOffset = Rnd(&s) * dur;
       [cl addAnimation:a forKey:@"drift"];
     }
 
   } else if ([st isEqualToString:@"corner"]) {                // Zune: the corner glow swells and fades
-    Orb(L, CGPointMake(W, H), W * 1.2, 1, Fade(tint, .9), CGVectorMake(W * .06, H * .04), 6);
+    Orb(L, CGPointMake(W, H), W * 1.3, 1, Fade(tint, 1.6), CGVectorMake(W * .1, H * .06), 5);
     Orb(L, CGPointMake(W * .1, H * .25), W * .5, 1, Fade(acc, .15), CGVectorMake(W * .1, H * .06), 12);
 
   } else if ([st isEqualToString:@"dots"]) {                  // Game Boy: a slow refresh band and a faint flicker of the LCD
-    if (!overlay) Roll(L, sz, Fade(tint, 1.2), 70, 7);
+    if (!overlay) Roll(L, sz, Fade(tint, 2.5), 90, 5);
     CALayer *lcd = [CALayer layer]; lcd.frame = CGRectMake(0, 0, W, H); lcd.backgroundColor = Fade(tint, .35).CGColor; [L addSublayer:lcd];
     [lcd addAnimation:Keys(@"opacity", @[@0, @.6, @0, @0, @.4, @0], @[@0, @.04, @.08, @.6, @.63, @.66], 5) forKey:@"flick"];
 
   } else if ([st isEqualToString:@"scan"]) {                  // Commodore 64: the picture rolls and flickers like a TV
-    if (!overlay) Roll(L, sz, K(.63, .63, 1, .07), 110, 6);
+    if (!overlay) Roll(L, sz, K(.63, .63, 1, .16), 120, 4.5);
     CALayer *tv = [CALayer layer]; tv.frame = CGRectMake(0, 0, W, H); tv.backgroundColor = K(0, 0, 0, .06).CGColor; [L addSublayer:tv];
     [tv addAnimation:Keys(@"opacity", @[@0, @1, @0, @.6, @0], @[@0, @.3, @.5, @.8, @1], .35) forKey:@"flick"];
 
   } else if ([st isEqualToString:@"wood"]) {                  // Hi-Fi receiver: the amber dial lamp glows and flickers
-    Flicker(Orb(L, CGPointMake(W * .5, -H * .02), W * .75, 1.3, K(1, .72, .28, .22), CGVectorMake(0, 0), 6), 3.2);
-    if (!overlay) Sheen(L, sz, .05, 11, .25);
+    Flicker(Orb(L, CGPointMake(W * .5, -H * .02), W * .75, 1.3, K(1, .72, .28, .42), CGVectorMake(0, 0), 6), 3.2);
+    if (!overlay) Sheen(L, sz, .1, 8, .25);
 
   } else if ([st isEqualToString:@"terminal"]) {              // Terminal: columns of glyphs rain down the screen
     UIFont *f = [UIFont fontWithName:@"Menlo-Regular" size:11] ?: [UIFont monospacedDigitSystemFontOfSize:11 weight:UIFontWeightRegular];
     NSString *glyphs = @"0123456789ABCDEF<>/{}[]=+*#$%&";
-    UIColor *g = [tint colorWithAlphaComponent:.6];
+    UIColor *g = [tint colorWithAlphaComponent:.85];
     NSMutableArray *cells = [NSMutableArray array]; uint32_t s = 33;
     for (int k = 0; k < 6; k++) {
       int len = 6 + (int)(Rnd(&s) * 14);
@@ -840,7 +840,7 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
           [chars[j] drawAtPoint:CGPointMake(0, j * 14) withAttributes:@{NSFontAttributeName: f, NSForegroundColorAttributeName: cc}];
         }
       });
-      [cells addObject:Cell(col, .22, 16, 80, 45, M_PI_2, 0)];
+      [cells addObject:Cell(col, .55, 14, 95, 45, M_PI_2, 0)];
     }
     Emitter(L, sz, -140, cells, 12);
 
@@ -848,7 +848,7 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
     CALayer *h = Orb(L, CGPointMake(W * .5, -H * .08), W * 1.1, 1.2, Fade(tint, .8), CGVectorMake(0, 0), 4);
     [h removeAnimationForKey:@"breathe"];
     [h addAnimation:Keys(@"opacity", @[@.35, @1, @.5, @.9, @.35, @.35], @[@0, @.07, @.15, @.24, @.5, @1], 2.2) forKey:@"beat"];
-    CAEmitterCell *c = Cell(DotImage(K(1, .2, .25, .7), 1.6), 1.4, 12, 22, 12, -M_PI_2, .4);
+    CAEmitterCell *c = Cell(DotImage(K(1, .25, .3, .95), 2), 3.5, 12, 30, 14, -M_PI_2, .4);
     c.scaleRange = .6; c.alphaSpeed = -.06; c.xAcceleration = 2;
     Emitter(L, sz, H + 4, @[c], 12);
 
@@ -856,23 +856,23 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
     uint32_t s = 13;
     for (int i = 0; i < 4; i++) {
       CGPoint p = CGPointMake(Rnd(&s) * W, Rnd(&s) * H);
-      Orb(L, p, W * (.45 + Rnd(&s) * .3), 1, Fade(i % 2 ? tint : tint2, .8), CGVectorMake(W * (.15 + Rnd(&s) * .15), H * (.06 + Rnd(&s) * .08)), 12 + i * 3);
+      Orb(L, p, W * (.45 + Rnd(&s) * .3), 1, Fade(i % 2 ? tint : tint2, 1.4), CGVectorMake(W * (.25 + Rnd(&s) * .2), H * (.1 + Rnd(&s) * .1)), 9 + i * 2);
     }
-    GrainFlicker(L, sz, .07, 3000);
+    GrainFlicker(L, sz, .1, 4000);
 
   } else if ([st isEqualToString:@"noise"]) {                 // Sludge: heavy grain churns, the mud glow swells from below
-    Orb(L, CGPointMake(W * .2, H), W * .9, 1.3, Fade(tint, .6), CGVectorMake(W * .1, H * .03), 9);
+    Orb(L, CGPointMake(W * .2, H), W * 1, 1.3, Fade(tint, 1.1), CGVectorMake(W * .18, H * .05), 7);
     GrainFlicker(L, sz, .13, 6000);
 
   } else if ([st isEqualToString:@"chrome"]) {                // Y2K Chrome: a bright glint runs across the chrome
-    Sheen(L, sz, .2, 5, -.45 + M_PI_2);
-    if (!overlay) Sheen(L, sz, .08, 7, .4);
+    Sheen(L, sz, .32, 4, -.45 + M_PI_2);
+    if (!overlay) Sheen(L, sz, .15, 6, .4);
 
   } else if ([st isEqualToString:@"aurora"]) {                // Aurora: the curtains sway and brighten, stars twinkle
-    Twinkles(L, CGRectMake(0, 0, W, H * .8), 30, K(1, 1, 1, 1), 31);
+    Twinkles(L, CGRectMake(0, 0, W, H * .8), 55, K(1, 1, 1, 1), 31);
     NSArray<UIColor *> *cols = @[tint, tint2, tint];
     for (int b = 0; b < 3; b++) {
-      UIColor *col = Fade(cols[b], .8);
+      UIColor *col = Fade(cols[b], 1.8);
       CGFloat y0 = H * (.10 + b * .10), amp = H * (.035 + .015 * b), ph = b * 1.9 + .7, band = H * (.18 - b * .035), X0 = -W * .25;
       UIImage *img = DrawImage(CGSizeMake(W * 1.5, y0 + band + amp * 2), 1, ^(CGContextRef c) {
         CGContextTranslateCTM(c, -X0, 0);
@@ -889,57 +889,57 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
       CALayer *l = [CALayer layer]; l.contents = (__bridge id)CG(img);
       l.anchorPoint = CGPointMake(.5, 0); l.bounds = CGRectMake(0, 0, img.size.width, img.size.height); l.position = CGPointMake(W / 2, 0);
       l.opacity = 0; [L addSublayer:l];
-      CABasicAnimation *x = Loop(@"position.x", @(W / 2 - W * .12), @(W / 2 + W * .12), 10 + b * 3, YES); x.timeOffset = b * 4;
-      CABasicAnimation *o = Loop(@"opacity", @.1, @.75, 5 + b * 2, YES); o.timeOffset = b * 2;
-      CABasicAnimation *sy = Loop(@"transform.scale.y", @.9, @1.12, 7 + b, YES);
+      CABasicAnimation *x = Loop(@"position.x", @(W / 2 - W * .16), @(W / 2 + W * .16), 7 + b * 2, YES); x.timeOffset = b * 4;
+      CABasicAnimation *o = Loop(@"opacity", @.35, @1, 4 + b * 1.5, YES); o.timeOffset = b * 2;
+      CABasicAnimation *sy = Loop(@"transform.scale.y", @.85, @1.2, 5 + b, YES);
       [l addAnimation:x forKey:@"sway"]; [l addAnimation:o forKey:@"glow"]; [l addAnimation:sy forKey:@"stretch"];
     }
 
   } else if ([st isEqualToString:@"rain"]) {                  // Lo-Fi Rain: rain falls, drops slide down the glass, the lamp flickers
-    Flicker(Orb(L, CGPointMake(W * .92, H * .95), W * .8, 1, Fade(tint2, .5), CGVectorMake(0, 0), 6), 4);
+    Flicker(Orb(L, CGPointMake(W * .92, H * .95), W * .8, 1, Fade(tint2, 1), CGVectorMake(0, 0), 6), 4);
     UIImage *streak = DrawImage(CGSizeMake(6, 26), 0, ^(CGContextRef c) {
-      CGContextSetLineWidth(c, .8); CGContextSetLineCap(c, kCGLineCapRound); [Fade(tint, 2.5) setStroke];
+      CGContextSetLineWidth(c, .8); CGContextSetLineCap(c, kCGLineCapRound); [K(.85, .92, 1, .6) setStroke];
       CGContextMoveToPoint(c, 5, 1); CGContextAddLineToPoint(c, 1, 25); CGContextStrokePath(c);
     });
-    CAEmitterCell *rain = Cell(streak, 26, 1.5, 520, 120, M_PI_2 + .16, .02); rain.scaleRange = .4; rain.alphaRange = .5;
-    CAEmitterCell *drop = Cell(BubbleImage(K(1, 1, 1, .2), 3.5), .25, 18, 14, 10, M_PI_2, .05); drop.scaleRange = .5; drop.yAcceleration = 1.5; drop.alphaSpeed = -.05;
+    CAEmitterCell *rain = Cell(streak, 70, 1.5, 560, 120, M_PI_2 + .16, .02); rain.scaleRange = .4; rain.alphaRange = .5;
+    CAEmitterCell *drop = Cell(BubbleImage(K(1, 1, 1, .4), 4.5), .8, 18, 16, 10, M_PI_2, .05); drop.scaleRange = .5; drop.yAcceleration = 1.5; drop.alphaSpeed = -.05;
     Emitter(L, sz, -30, @[rain], 2);
     Emitter(L, sz, NAN, @[drop], 18);
 
   } else if ([st isEqualToString:@"stars"]) {                 // Cosmic: the nebulae breathe, stars twinkle, a shooting star now and then
-    Orb(L, CGPointMake(W * .15, H * .22), W * .9, 1, Fade(tint, .7), CGVectorMake(W * .06, H * .04), 14);
-    Orb(L, CGPointMake(W * .9, H * .62), W * .8, 1, Fade(tint2, .7), CGVectorMake(W * .06, H * .05), 17);
-    Twinkles(L, CGRectMake(0, 0, W, H), 50, K(1, 1, 1, 1), 52);
-    ShootingStar(L, sz, 9);
+    Orb(L, CGPointMake(W * .15, H * .22), W * 1, 1, Fade(tint, 1.4), CGVectorMake(W * .12, H * .07), 10);
+    Orb(L, CGPointMake(W * .9, H * .62), W * .9, 1, Fade(tint2, 1.4), CGVectorMake(W * .12, H * .08), 12);
+    Twinkles(L, CGRectMake(0, 0, W, H), 90, K(1, 1, 1, 1), 52);
+    ShootingStar(L, sz, 5);
 
   } else if ([st isEqualToString:@"tape"]) {                  // Cassette: light glances off the plastic, dust floats in the air
-    Sheen(L, sz, .07, 9, .3);
-    CAEmitterCell *c = Cell(DotImage(K(1, .9, .7, .5), 1.2), 1.5, 12, 6, 5, -M_PI_2, M_PI);
+    Sheen(L, sz, .14, 7, .3);
+    CAEmitterCell *c = Cell(DotImage(K(1, .9, .7, .8), 1.6), 3, 12, 10, 6, -M_PI_2, M_PI);
     c.scaleRange = .5; c.alphaSpeed = -.04;
     Emitter(L, sz, NAN, @[c], 12);
     if (!overlay) GrainFlicker(L, sz, .05, 2500);
 
   } else if ([st isEqualToString:@"moon"]) {                  // Blood Moon: the moon's halo pulses, fog rolls along the bottom
-    Orb(L, CGPointMake(W * .74, H * .17), W * .6, 1, Fade(tint, .35), CGVectorMake(0, 0), 5);
-    Twinkles(L, CGRectMake(0, 0, W, H * .55), 18, K(1, .85, .8, 1), 74);
+    Orb(L, CGPointMake(W * .74, H * .17), W * .7, 1, Fade(tint, .6), CGVectorMake(0, 0), 4);
+    Twinkles(L, CGRectMake(0, 0, W, H * .55), 35, K(1, .85, .8, 1), 74);
     uint32_t s = 75;
     for (int i = 0; i < 3; i++) {
       CGFloat y = H * (.82 + i * .07), r = H * .09;
-      CALayer *fog = Orb(L, CGPointMake(W * .5, y), r, 3.2, K(.55, .08, .06, .3), CGVectorMake(W * (.25 + Rnd(&s) * .2), 0), 18 + i * 6);
+      CALayer *fog = Orb(L, CGPointMake(W * .5, y), r, 3.2, K(.6, .08, .06, .55), CGVectorMake(W * (.3 + Rnd(&s) * .2), 0), 12 + i * 4);
       fog.timeOffset = i * 5;
     }
 
   } else if ([st isEqualToString:@"petals"]) {                // Sakura: petals fall, spinning and drifting on the wind
-    Orb(L, CGPointMake(W * .15, H * .06), W * .9, 1, K(1, .7, .85, .2), CGVectorMake(W * .05, H * .03), 9);
+    Orb(L, CGPointMake(W * .15, H * .06), W * 1, 1, K(1, .7, .85, .38), CGVectorMake(W * .08, H * .05), 7);
     UIImage *petal = DrawImage(CGSizeMake(16, 16), 0, ^(CGContextRef c) {
       UIBezierPath *p = [UIBezierPath bezierPath];
       [p moveToPoint:CGPointMake(1, 8)];
       [p addQuadCurveToPoint:CGPointMake(15, 8) controlPoint:CGPointMake(8, 1)];
       [p addQuadCurveToPoint:CGPointMake(1, 8) controlPoint:CGPointMake(8, 15)];
-      [Fade(tint, 1.6) setFill]; [p fill];
+      [Fade(tint, 2) setFill]; [p fill];
     });
-    CAEmitterCell *c = Cell(petal, 1.6, 20, 34, 16, M_PI_2, .5);
-    c.spin = .8; c.spinRange = 2.4; c.scale = .8; c.scaleRange = .4; c.xAcceleration = 5; c.alphaRange = .4;
+    CAEmitterCell *c = Cell(petal, 3.5, 18, 42, 18, M_PI_2, .5);
+    c.spin = .8; c.spinRange = 2.4; c.scale = 1.1; c.scaleRange = .5; c.xAcceleration = 6; c.alphaRange = .3;
     Emitter(L, sz, -12, @[c], 20);
 
   } else if ([st isEqualToString:@"rays"]) {                  // Deep Sea: the light rays sway, bubbles rise
@@ -953,16 +953,16 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
           [p addLineToPoint:CGPointMake(x + w0 / 2 + spread, H * .85)]; [p addLineToPoint:CGPointMake(x - w0 / 2 + spread * .6, H * .85)];
           [p closePath];
           CGContextSaveGState(c); [p addClip];
-          LinearGrad(c, CGPointMake(0, 0), CGPointMake(0, H * .85), @[Fade(tint, 1.4), Fade(tint, 0)], NULL);
+          LinearGrad(c, CGPointMake(0, 0), CGPointMake(0, H * .85), @[Fade(tint, 3.5), Fade(tint, 0)], NULL);
           CGContextRestoreGState(c);
         }
       });
       CALayer *l = [CALayer layer]; l.contents = (__bridge id)CG(rays);
       l.anchorPoint = CGPointMake(.5, 0); l.bounds = CGRectMake(0, 0, W * 1.4, H); l.position = CGPointMake(W / 2, 0); [L addSublayer:l];
-      [l addAnimation:Loop(@"transform.rotation.z", @(-.06), @.06, 11, YES) forKey:@"sway"];
+      [l addAnimation:Loop(@"transform.rotation.z", @(-.09), @.09, 8, YES) forKey:@"sway"];
       [l addAnimation:Loop(@"opacity", @.4, @1, 6, YES) forKey:@"shimmer"];
     }
-    CAEmitterCell *c = Cell(BubbleImage(K(1, 1, 1, .35), 5), 1.3, 16, 55, 30, -M_PI_2, .12);
+    CAEmitterCell *c = Cell(BubbleImage(K(1, 1, 1, .6), 6), 3, 16, 60, 30, -M_PI_2, .12);
     c.scale = .7; c.scaleRange = .5; c.xAcceleration = 2; c.alphaSpeed = -.03;
     Emitter(L, sz, H + 10, @[c], 16);
   }
@@ -1063,7 +1063,7 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
   if (![self animates]) return nil;
   NSString *st = FXSpec()[@"bg"] ?: @"plain";
   if ([st isEqualToString:@"plain"] && [self radius] <= 0) return nil;
-  FXLive *v = [[FXLive alloc] initWithImage:nil]; v.style = st; v.fx = FXSpec(); v.overlay = YES; v.alpha = .75;
+  FXLive *v = [[FXLive alloc] initWithImage:nil]; v.style = st; v.fx = FXSpec(); v.overlay = YES; v.alpha = 1;
   return v;
 }
 

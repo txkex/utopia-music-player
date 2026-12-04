@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- **Bolder animated themes:** brighter, bigger and busier motion in every theme: more rain, petals, bubbles, stars and embers, stronger glows, a faster neon grid, more visible light sweeps and CRT roll. Now Playing shows the theme motion at full strength.
+
 ## 0.3.0
 
 The first open-source release.
