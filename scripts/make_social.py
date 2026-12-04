@@ -1,4 +1,4 @@
-"""Draws docs/img/social.png, the card shown when the install page is shared (1200 x 630).
+"""Draws docs/img/social.png (three iPod touches with theme recordings), the card shown when the install page is shared (1200 x 630).
 Uses frames from the theme recordings in docs/img and the app icon.   python scripts/make_social.py"""
 import os
 import numpy as np
@@ -30,11 +30,21 @@ def frame(slug, i):
 
 
 def phone(slug, fi, w):
+    """an iPod touch (front): black glass with the forehead and chin, home button, camera and speaker, and a silver edge"""
     scr = frame(slug, fi); h = round(w * scr.height / scr.width)
-    scr = scr.resize((w, h), Image.LANCZOS); b = 10 * S
-    p = Image.new("RGBA", (w + b * 2, h + b * 2), (0, 0, 0, 0)); d = ImageDraw.Draw(p)
-    d.rounded_rectangle((0, 0, p.width - 1, p.height - 1), 40 * S, fill=(22, 21, 28), outline=(78, 76, 92), width=2 * S)
-    scr.putalpha(rmask(w, h, 30 * S)); p.alpha_composite(scr, (b, b))
+    scr = scr.resize((w, h), Image.LANCZOS)
+    side, top, bot = round(w * .07), round(w * .26), round(w * .26)
+    PW, PH = w + side * 2, h + top + bot; r = round(PW * .17)
+    p = Image.new("RGBA", (PW, PH), (0, 0, 0, 0)); d = ImageDraw.Draw(p)
+    d.rounded_rectangle((0, 0, PW - 1, PH - 1), r, fill=(196, 198, 206))                       # aluminium edge
+    e = 3 * S; d.rounded_rectangle((e, e, PW - 1 - e, PH - 1 - e), r - e, fill=(14, 14, 18))     # glass
+    p.alpha_composite(scr, (side, top))
+    cx = PW // 2
+    sw = round(w * .2); d.rounded_rectangle((cx - sw // 2, top // 2 - 3 * S, cx + sw // 2, top // 2 + 3 * S), 3 * S, fill=(42, 42, 50))   # speaker
+    cr = round(4.5 * S); d.ellipse((cx - sw // 2 - 22 * S - cr, top // 2 - cr, cx - sw // 2 - 22 * S + cr, top // 2 + cr), fill=(30, 32, 44))  # camera
+    hb = round(bot * .30); hy = top + h + bot // 2
+    d.ellipse((cx - hb, hy - hb, cx + hb, hy + hb), fill=(20, 20, 24), outline=(70, 70, 80), width=2 * S)   # home button
+    q = round(hb * .42); d.rounded_rectangle((cx - q, hy - q, cx + q, hy + q), round(q * .35), outline=(95, 95, 105), width=max(2, S + 1))
     return p
 
 
@@ -52,9 +62,9 @@ glow(card, 0, 0, 900 * S, (250, 69, 107), .35)
 glow(card, W, H, 900 * S, (124, 77, 255), .35)
 
 # three phones fanned on the right
-place(card, phone("vaporwave", 10, 230 * S), 770 * S, 340 * S, 9)
-place(card, phone("game-boy", 20, 230 * S), 1070 * S, 340 * S, -9)
-place(card, phone("utopia", 5, 250 * S), 920 * S, 315 * S, 0)
+place(card, phone("vaporwave", 10, 205 * S), 770 * S, 330 * S, 9)
+place(card, phone("game-boy", 20, 205 * S), 1070 * S, 330 * S, -9)
+place(card, phone("utopia", 5, 222 * S), 920 * S, 315 * S, 0)
 
 d = ImageDraw.Draw(card)
 icon = Image.open(os.path.join(ROOT, "docs", "CydiaIcon.png")).convert("RGBA").resize((104 * S, 104 * S), Image.LANCZOS)
