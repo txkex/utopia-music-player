@@ -9,5 +9,5 @@ Section: Multimedia
 Depends: firmware (>= 12.0)
 Conflicts: com.yourname.utopiamusicplayer
 Replaces: com.yourname.utopiamusicplayer
-Homepage: https://github.com/txkex/Utopia
-Icon: https://txkex.github.io/Utopia/CydiaIcon.png
+Homepage: https://github.com/txkex/Utopia-Music-Player
+Icon: https://txkex.github.io/Utopia-Music-Player/CydiaIcon.png

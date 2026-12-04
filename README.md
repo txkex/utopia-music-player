@@ -21,10 +21,10 @@ A music player for jailbroken iOS 12+ that plays your **Jellyfin** server (built
 Add this source in Sileo, Zebra or Cydia, then install **Utopia**:
 
 ```
-https://txkex.github.io/Utopia/
+https://txkex.github.io/Utopia-Music-Player/
 ```
 
-Or download the `.deb` from [Releases](https://github.com/txkex/Utopia/releases) and install it with Filza or `dpkg -i`.
+Or download the `.deb` from [Releases](https://github.com/txkex/Utopia-Music-Player/releases) and install it with Filza or `dpkg -i`.
 
 ## Build from source
 
