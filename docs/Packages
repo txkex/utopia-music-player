@@ -58,3 +58,23 @@ Author: txkex
 Icon: https://txkex.github.io/utopia-music-player/CydiaIcon.png
 Name: Utopia
 
+Package: com.txkex.utopia
+Version: 0.3.4
+Architecture: iphoneos-arm
+Maintainer: txkex
+Installed-Size: 764
+Depends: firmware (>= 12.0)
+Conflicts: com.yourname.utopiamusicplayer
+Replaces: com.yourname.utopiamusicplayer
+Filename: debs/com.txkex.utopia_0.3.4_iphoneos-arm.deb
+Size: 225884
+MD5sum: 033ddfbd01e2f12102e979a7bf766f5b
+SHA1: 32c2bc0c3803e7560fa447174a331845bbba9d90
+SHA256: cd927ab26e876965d0cd96c618e9aa27322e53e1104c2984c8de6fe614c47484
+Section: Multimedia
+Homepage: https://github.com/txkex/utopia-music-player
+Description: Music player for Jellyfin (20,000+ songs) and your on-device library, with equalizer, lyrics, playlists, listening stats and animated themes.
+Author: txkex
+Icon: https://txkex.github.io/utopia-music-player/CydiaIcon.png
+Name: Utopia
+
