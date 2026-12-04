@@ -16,7 +16,7 @@ One library, a 10-band equalizer, synced lyrics, playlists, and 28 themes that m
 
 <br>
 
-<img src="docs/img/showcase.gif" width="100%" alt="Utopia in five of its animated themes: Vaporwave, Cosmic, Utopia, Sakura and Lo-Fi Rain">
+<img src="docs/img/showcase.gif" width="100%" alt="Utopia in six of its themes, recorded on an iPod touch">
 
 </div>
 
@@ -99,29 +99,24 @@ Covers and years come from your files and Jellyfin. Utopia only looks online (iT
 
 ## Themes
 
-A theme changes the colors, typeface, icons, the mini player, and an **animated background**. Here are 9 of the 28:
+A theme changes the colors, typeface, icons, the mini player, and an **animated background**. Here are 6 of the 28, recorded on an iPod touch:
 
 <div align="center">
 <table>
 <tr>
 <td align="center"><img src="docs/img/theme-utopia.gif" width="160" alt="Utopia theme"><br><b>Utopia</b></td>
 <td align="center"><img src="docs/img/theme-vaporwave.gif" width="160" alt="Vaporwave theme"><br><b>Vaporwave</b></td>
-<td align="center"><img src="docs/img/theme-lofi-rain.gif" width="160" alt="Lo-Fi Rain theme"><br><b>Lo-Fi Rain</b></td>
-</tr>
-<tr>
 <td align="center"><img src="docs/img/theme-cosmic.gif" width="160" alt="Cosmic theme"><br><b>Cosmic</b></td>
-<td align="center"><img src="docs/img/theme-sakura.gif" width="160" alt="Sakura theme"><br><b>Sakura</b></td>
-<td align="center"><img src="docs/img/theme-terminal.gif" width="160" alt="Terminal theme"><br><b>Terminal</b></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/img/theme-aurora.gif" width="160" alt="Aurora theme"><br><b>Aurora</b></td>
-<td align="center"><img src="docs/img/theme-deep-sea.gif" width="160" alt="Deep Sea theme"><br><b>Deep Sea</b></td>
-<td align="center"><img src="docs/img/theme-frutiger-aero.gif" width="160" alt="Frutiger Aero theme"><br><b>Frutiger Aero</b></td>
+<td align="center"><img src="docs/img/theme-blood-moon.gif" width="160" alt="Blood Moon theme"><br><b>Blood Moon</b></td>
+<td align="center"><img src="docs/img/theme-itunes.gif" width="160" alt="iTunes theme"><br><b>iTunes</b></td>
+<td align="center"><img src="docs/img/theme-game-boy.gif" width="160" alt="Game Boy theme"><br><b>Game Boy</b></td>
 </tr>
 </table>
 </div>
 
-**Also included:** Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, iTunes, Zune, Game Boy, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome, Cassette and Blood Moon. These are inspired by those styles and not affiliated with them. The previews above are illustrations.
+**Also included:** Lo-Fi Rain, Sakura, Terminal, Aurora, Deep Sea, Frutiger Aero, Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, Zune, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome and Cassette. Themes named after a product are inspired by its style and not affiliated with it.
 
 Animation turns off with **Settings > Theme > Animated backgrounds**, and on its own with Reduce Motion or Low Power Mode.
 
