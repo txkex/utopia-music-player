@@ -2,7 +2,9 @@
 
 A music player for jailbroken iOS 12+ that plays your **Jellyfin** server (built for libraries of 20,000+ songs) and the **music on the device**, separately or combined into one library.
 
-<p align="center"><img src="theme_icons_preview.png" width="640" alt="Utopia's themes and icons"></p>
+<p align="center"><img src="docs/img/showcase.gif" alt="Utopia in five of its animated themes: Vaporwave, Cosmic, Utopia, Sakura and Lo-Fi Rain"></p>
+
+<p align="center"><a href="https://txkex.github.io/Utopia-Music-Player/"><b>Install page</b></a> · <a href="#install">Add the source</a> · <a href="https://github.com/txkex/Utopia-Music-Player/releases">Releases</a></p>
 
 ## Features
 
@@ -50,7 +52,12 @@ make install THEOS_DEVICE_IP=<your device's IP>   # optional: install over SSH
 | `docs/` | The APT repo and its landing page (GitHub Pages) |
 | `scripts/update-repo.sh` | Builds a release and refreshes the repo |
 | `make_icons.py` | Generates the per-theme icon table and the preview image |
+| `scripts/make_promo.py` | Draws the animated theme previews and social card in `docs/img/` |
 | `CHANGELOG.md` | Development log |
+
+## Theme icons
+
+<p align="center"><img src="theme_icons_preview.png" width="520" alt="Every theme's icon set"></p>
 
 ## Contributing
 
