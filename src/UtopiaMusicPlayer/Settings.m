@@ -362,7 +362,6 @@ static SRow *Info(NSString *t, NSString *d) { SRow *r = [SRow new]; r.text = t; 
 @interface SettingsVC ()
 - (void)pick:(NSString *)title options:(NSArray<NSString *> *)opts current:(NSInteger)cur key:(NSString *)key;
 - (void)confirm:(NSString *)title message:(NSString *)msg action:(NSString *)btn handler:(void (^)(void))h;
-- (void)lastFMSignIn:(NSString *)problem;
 @end
 
 @implementation SettingsVC { NSArray<NSDictionary *> *_secs; }   // each: title, rows, and optionally footer
@@ -371,7 +370,7 @@ static SRow *Info(NSString *t, NSString *d) { SRow *r = [SRow new]; r.text = t; 
   [super viewDidLoad];
   self.title = @"Settings"; StyleTable(self.tableView);
   NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
-  for (NSString *n in @[LibraryChangedNotification, LibrarySyncNotification, DownloadsChangedNotification, SettingsChangedNotification, LastFMChangedNotification])
+  for (NSString *n in @[LibraryChangedNotification, LibrarySyncNotification, DownloadsChangedNotification, SettingsChangedNotification])
     [nc addObserver:self selector:@selector(refresh) name:n object:nil];
   [self refresh];
 }
@@ -381,7 +380,7 @@ static SRow *Info(NSString *t, NSString *d) { SRow *r = [SRow new]; r.text = t; 
 
 // Everything in Settings, in order: how it sounds, how it looks, where the music comes from, the accounts, storage, stats, links.
 - (NSArray<NSDictionary *> *)model {
-  Jellyfin *jf = [Jellyfin shared]; LastFM *fm = [LastFM shared]; Library *lib = [Library shared]; Downloads *dl = [Downloads shared];
+  Jellyfin *jf = [Jellyfin shared]; Library *lib = [Library shared]; Downloads *dl = [Downloads shared];
   NSMutableArray *secs = [NSMutableArray array];
 
   Eq *eq = [Eq shared]; NSArray *pn = [Eq presetNames];
@@ -425,15 +424,6 @@ static SRow *Info(NSString *t, NSString *d) { SRow *r = [SRow new]; r.text = t; 
         [jf signOut]; if ([Settings intFor:@"source"] != 0) [Settings setInt:0 for:@"source"]; else [[Library shared] reload]; [vc refresh]; }]; })];
   } else [jfRows addObject:Action(@"Sign in to Jellyfin…", nil, ^(SettingsVC *vc) { [[Library shared] signInFrom:vc done:^(BOOL ok) { [vc refresh]; }]; })];
   [secs addObject:@{@"title": @"Jellyfin", @"rows": jfRows}];
-
-  if (fm.available) {
-    NSArray *rows = fm.signedIn
-      ? @[Info(fm.userName ?: @"Signed in", fm.pending ? [NSString stringWithFormat:@"%@ waiting to send", FormatCount((NSInteger)fm.pending)] : @"Scrobbling"),
-          Action(@"Sign out", nil, ^(SettingsVC *vc) {
-            [vc confirm:@"Sign out of Last.fm?" message:@"Songs you play stop being scrobbled. Any that haven't been sent yet are dropped." action:@"Sign Out" handler:^{ [[LastFM shared] signOut]; }]; })]
-      : @[Action(@"Sign in to Last.fm…", nil, ^(SettingsVC *vc) { [vc lastFMSignIn:nil]; })];
-    [secs addObject:@{@"title": @"Last.fm", @"rows": rows}];
-  }
 
   NSUInteger n = dl.tracks.count, p = dl.pending.count;
   NSString *dlText = n ? [NSString stringWithFormat:@"%@ · %@", FormatCount((NSInteger)n), FormatBytes(dl.totalBytes)] : @"None";
@@ -528,23 +518,5 @@ static SRow *Info(NSString *t, NSString *d) { SRow *r = [SRow new]; r.text = t; 
   [a addAction:[UIAlertAction actionWithTitle:btn style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) { h(); }]];
   [self presentViewController:a animated:YES completion:nil];
 }
-// Username and password go to Last.fm once, for a session key; the password isn't kept.
-- (void)lastFMSignIn:(NSString *)problem {
-  UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Sign in to Last.fm" message:problem ?: @"Songs you play will show up on your Last.fm profile." preferredStyle:UIAlertControllerStyleAlert];
-  [a addTextFieldWithConfigurationHandler:^(UITextField *f) {
-    f.placeholder = @"Username"; f.autocapitalizationType = UITextAutocapitalizationTypeNone; f.autocorrectionType = UITextAutocorrectionTypeNo;
-    f.text = [LastFM shared].userName;
-  }];
-  [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.placeholder = @"Password"; f.secureTextEntry = YES; }];
-  [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-  __weak UIAlertController *wa = a;
-  [a addAction:[UIAlertAction actionWithTitle:@"Sign In" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
-    NSString *u = [wa.textFields[0].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet], *p = wa.textFields[1].text;
-    if (!u.length || !p.length) { [self lastFMSignIn:@"Enter your username and password."]; return; }
-    [[LastFM shared] signInUser:u password:p done:^(NSString *err) {
-      if (err) [self lastFMSignIn:err]; else [self.tableView reloadData];
-    }];
-  }]];
-  [self presentViewController:a animated:YES completion:nil];
-}
+
 @end

@@ -1,10 +1,14 @@
 # Changelog
 
+## 0.3.5
+
+- **Downloads:** downloaded albums and artists open the same pages as the rest of your library, with the cover, Play and Shuffle. Albums in Downloads follow your album view setting (Grid, List or Cover Flow).
+- **Removed Last.fm** support.
+
 ## 0.3.4
 
 - **Downloads tab:** Downloads is in the tab bar now, with Songs, Albums and Artists views. Songs still downloading or failed are at the bottom. Listening Stats and Settings open from the buttons at the top of Home.
-- **Tidier Settings:** grouped into Playback, Appearance, Library, Jellyfin, Last.fm, Storage, Listening and About.
-- **Last.fm:** sign in from Settings to scrobble and show what's playing on your profile. Listening offline is sent later.
+- **Tidier Settings:** grouped into Playback, Appearance, Library, Jellyfin, Storage, Listening and About.
 - **Search:** recent searches are now the songs, albums and artists you opened, with their pictures.
 - **Listening Stats:** pictures for every artist, album and song; tap an artist or album to open it.
 - **Pixel icons:** Windows 95, Winamp, Game Boy, Commodore 64 and Terminal get hand-drawn pixel-art icons.

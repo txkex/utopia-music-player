@@ -900,119 +900,50 @@ UIViewController *MakeArtistScreen(NSString *name) { Artist *x = FindArtist(name
 UIViewController *MakeAlbumScreen(NSString *uid) { Album *a = FindAlbum([[Library shared] trackForUID:uid]); return a ? AlbumDetail(a) : nil; }
 static BOOL Hit(NSString *s, NSString *q) { return s.length && [s rangeOfString:q options:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch].location != NSNotFound; }
 
-#pragma mark - Downloads screen
+#pragma mark - Downloads (helpers; the screen is after the album views)
 
-// Downloaded songs grouped into albums, each {title, artist, tracks} (tracks in disc and track order), sorted by artist then title.
+// Downloaded songs as albums and artists, made from the saved songs only, so their pages show and play what is on this iPod.
 static NSString *DLArtist(Track *t) { return t.albumArtist.length ? t.albumArtist : (t.artist.length ? t.artist : @"Unknown Artist"); }
-static NSArray<NSDictionary *> *DLAlbums(NSArray<Track *> *tracks) {
+static NSArray<Album *> *DLAlbums(NSArray<Track *> *tracks) {
   NSMutableDictionary<NSString *, NSMutableArray *> *g = [NSMutableDictionary dictionary]; NSMutableArray *order = [NSMutableArray array];
   for (Track *t in tracks) {
     NSString *k = [NSString stringWithFormat:@"%@\n%@", DLArtist(t), t.album ?: @""];
     NSMutableArray *a = g[k]; if (!a) { a = [NSMutableArray array]; g[k] = a; [order addObject:k]; }
     [a addObject:t];
   }
-  NSMutableArray *out = [NSMutableArray array];
+  NSMutableArray<Album *> *out = [NSMutableArray array];
   for (NSString *k in order) {
     NSArray *tr = [g[k] sortedArrayUsingComparator:^NSComparisonResult(Track *a, Track *b) {
       if (a.disc != b.disc) return a.disc < b.disc ? NSOrderedAscending : NSOrderedDescending;
       if (a.number != b.number) return a.number < b.number ? NSOrderedAscending : NSOrderedDescending;
       return [a.title localizedCaseInsensitiveCompare:b.title];
     }];
-    Track *f = tr.firstObject;
-    [out addObject:@{@"title": f.album.length ? f.album : @"Unknown Album", @"artist": DLArtist(f), @"tracks": tr}];
+    Track *f = tr.firstObject; Album *al = [Album new];
+    al.title = f.album.length ? f.album : @"Unknown Album"; al.artist = DLArtist(f); al.tracks = tr;
+    [out addObject:al];
   }
-  [out sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
-    NSComparisonResult r = [a[@"artist"] localizedCaseInsensitiveCompare:b[@"artist"]];
-    return r != NSOrderedSame ? r : [a[@"title"] localizedCaseInsensitiveCompare:b[@"title"]];
+  BOOL byTitle = [Settings intFor:@"albumSort"] == 1;   // same order as the Albums tab
+  [out sortUsingComparator:^NSComparisonResult(Album *a, Album *b) {
+    NSComparisonResult r = byTitle ? [a.title localizedCaseInsensitiveCompare:b.title] : [a.artist localizedCaseInsensitiveCompare:b.artist];
+    return r != NSOrderedSame ? r : (byTitle ? [a.artist localizedCaseInsensitiveCompare:b.artist] : [a.title localizedCaseInsensitiveCompare:b.title]);
   }];
   return out;
 }
-static NSArray<Track *> *StillSaved(NSArray<Track *> *tracks) {
-  NSMutableArray *a = [NSMutableArray array]; for (Track *t in tracks) if ([[Downloads shared] isDownloaded:t]) [a addObject:t]; return a;
+static NSArray<Artist *> *DLArtists(NSArray<Album *> *albums) {
+  NSMutableDictionary<NSString *, NSMutableArray *> *by = [NSMutableDictionary dictionary];
+  for (Album *al in albums) { NSMutableArray *a = by[al.artist]; if (!a) { a = [NSMutableArray array]; by[al.artist] = a; } [a addObject:al]; }
+  NSMutableArray<Artist *> *out = [NSMutableArray array];
+  for (NSString *name in [by.allKeys sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)]) {
+    Artist *x = [Artist new]; x.name = name; x.albums = by[name]; [out addObject:x];
+  }
+  return out;
 }
 static void RemoveDownloads(NSArray<Track *> *tracks) { for (Track *t in tracks) [[Downloads shared] remove:t]; }
-// The downloaded songs of one album (or any set), playable offline.
-static ListVC *DLSongsPage(NSString *title, NSArray<Track *> *tracks, BOOL numbered) {
-  ListVC *v = [ListVC new]; v.title = title; v.watchesDownloads = YES; v.ownEmpty = YES; v.emptyText = @"None of these are downloaded anymore.";
-  v.rightTitle = @"Shuffle"; v.rightTap = ^(UIViewController *vc) { NSArray *t = StillSaved(tracks); if (t.count) [[Player shared] shuffleQueue:t]; };
-  v.build = ^NSArray *(NSString *q) {
-    NSArray<Track *> *still = StillSaved(tracks); NSMutableArray *rows = [NSMutableArray array];
-    for (NSUInteger i = 0; i < still.count; i++) {
-      Track *t = still[i]; Row *r = [Row new]; r.art = numbered ? nil : t; r.song = t;
-      r.title = numbered && t.number ? [NSString stringWithFormat:@"%ld  %@", (long)t.number, t.title] : t.title;
-      r.sub = [NSString stringWithFormat:@"%@ · %@", t.artist, t.quality.length ? t.quality : Dur(t.duration)];
-      r.tap = ^(UIViewController *vc) { [[Player shared] playQueue:still index:(NSInteger)i]; };
-      r.tracks = ^NSArray *{ return @[t]; };
-      r.del = ^{ [[Downloads shared] remove:t]; };
-      [rows addObject:r];
-    }
-    return rows.count ? @[S(nil, rows)] : @[];
-  };
-  return v;
-}
-static Row *DLAlbumRow(NSDictionary *al, BOOL showArtist) {
-  NSArray<Track *> *tr = al[@"tracks"]; Row *r = [Row new]; r.title = al[@"title"]; r.art = tr.firstObject;
-  NSString *n = [NSString stringWithFormat:@"%lu %@", (unsigned long)tr.count, tr.count == 1 ? @"song" : @"songs"];
-  r.sub = showArtist ? [NSString stringWithFormat:@"%@ · %@", al[@"artist"], n] : n;
-  r.tap = ^(UIViewController *vc) { [vc.navigationController pushViewController:DLSongsPage(al[@"title"], tr, YES) animated:YES]; };
-  r.tracks = ^NSArray *{ return StillSaved(tr); };
-  r.del = ^{ RemoveDownloads(tr); };
-  return r;
-}
-
-// Everything saved on this iPod, as songs, albums or artists, then what is downloading right now and what failed.
-// root = YES when it is a tab of its own.
-UIViewController *MakeDownloadsScreen(BOOL root) {
-  ListVC *v = [ListVC new]; v.title = @"Downloads"; v.watchesDownloads = YES; v.ownEmpty = YES;
-  v.segments = @[@"Songs", @"Albums", @"Artists"]; v.segmentKey = @"downloadsView";
-  v.emptyText = @"No downloads yet.\nSwipe a song, album or artist and tap Download,\nor tap Download on an album page.";
-  void (^shuffle)(UIViewController *) = ^(UIViewController *vc) {
-    NSArray<Track *> *t = [Downloads shared].tracks; if (!t.count) return;
-    [[Player shared] shuffleQueue:t];
-  };
-  if (root) { v.leftTitle = @"Shuffle"; v.leftTap = shuffle; }
-  else { v.rightTitle = @"Shuffle"; v.rightTap = shuffle; }
-  __weak ListVC *wv = v;
-  v.build = ^NSArray *(NSString *q) {
-    Downloads *dl = [Downloads shared]; NSMutableArray *out = [NSMutableArray array];
-    NSArray<Track *> *pend = dl.pending, *fail = dl.failed, *done = dl.tracks;
-    if (done.count) {
-      NSString *head = [NSString stringWithFormat:@"%@ %@ · %@", FormatCount((NSInteger)done.count), done.count == 1 ? @"song" : @"songs", FormatBytes(dl.totalBytes)];
-      NSMutableArray *rows = [NSMutableArray array];
-      NSInteger mode = wv.segment;
-      if (mode == 1) for (NSDictionary *al in DLAlbums(done)) [rows addObject:DLAlbumRow(al, YES)];
-      else if (mode == 2) {
-        NSMutableDictionary<NSString *, NSMutableArray *> *by = [NSMutableDictionary dictionary];
-        for (NSDictionary *al in DLAlbums(done)) { NSMutableArray *a = by[al[@"artist"]]; if (!a) { a = [NSMutableArray array]; by[al[@"artist"]] = a; } [a addObject:al]; }
-        for (NSString *name in [by.allKeys sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)]) {
-          NSArray *albums = by[name]; NSMutableArray<Track *> *all = [NSMutableArray array]; for (NSDictionary *al in albums) [all addObjectsFromArray:al[@"tracks"]];
-          Row *r = [Row new]; r.title = name; r.round = YES; r.art = all.firstObject;
-          r.sub = [NSString stringWithFormat:@"%lu %@ · %lu %@", (unsigned long)albums.count, albums.count == 1 ? @"album" : @"albums", (unsigned long)all.count, all.count == 1 ? @"song" : @"songs"];
-          r.tap = ^(UIViewController *vc) {
-            ListVC *a = [ListVC new]; a.title = name; a.watchesDownloads = YES; a.ownEmpty = YES; a.emptyText = @"None of these are downloaded anymore.";
-            a.rightTitle = @"Shuffle"; a.rightTap = ^(UIViewController *x) { NSArray *t = StillSaved(all); if (t.count) [[Player shared] shuffleQueue:t]; };
-            a.build = ^NSArray *(NSString *qq) {
-              NSMutableArray *rr = [NSMutableArray array];
-              for (NSDictionary *al in DLAlbums(StillSaved(all))) [rr addObject:DLAlbumRow(al, NO)];
-              return rr.count ? @[S(nil, rr)] : @[];
-            };
-            [vc.navigationController pushViewController:a animated:YES];
-          };
-          r.tracks = ^NSArray *{ return StillSaved(all); };
-          r.del = ^{ RemoveDownloads(all); };
-          [rows addObject:r];
-        }
-      } else for (Track *t in done) {
-        Row *r = [Row new]; r.title = t.title; r.art = t;
-        r.sub = [NSString stringWithFormat:@"%@ · %@", t.artist, t.quality.length ? t.quality : t.album];
-        r.tap = ^(UIViewController *vc) { [[Player shared] playQueue:done index:[done indexOfObject:t]]; };
-        r.tracks = ^NSArray *{ return @[t]; };
-        r.del = ^{ [[Downloads shared] remove:t]; };
-        [rows addObject:r];
-      }
-      [out addObject:S(head, rows)];
-    }
-    if (pend.count) {   // in progress and failed go at the bottom
+// What is downloading right now and what failed, shown under the list.
+static NSArray<Sec *> *DLStatusSecs(void) {
+  Downloads *dl = [Downloads shared]; NSMutableArray *out = [NSMutableArray array];
+  NSArray<Track *> *pend = dl.pending, *fail = dl.failed;
+  if (pend.count) {   // in progress and failed go at the bottom
       NSMutableArray *rows = [NSMutableArray array];
       for (Track *t in pend) {
         Row *r = [Row new]; r.title = t.title; r.art = t;
@@ -1035,9 +966,7 @@ UIViewController *MakeDownloadsScreen(BOOL root) {
       }
       [out addObject:S(@"Failed", rows)];
     }
-    return out;
-  };
-  return v;
+  return out;
 }
 
 #pragma mark - Playlist pages
@@ -1446,9 +1375,12 @@ static ListVC *PlaylistsRoot(void) {
 }
 @end
 
-@interface CoverFlowVC : UIViewController <UICollectionViewDataSource, UICollectionViewDelegate, UITableViewDataSource, UITableViewDelegate> @end
+@interface CoverFlowVC : UIViewController <UICollectionViewDataSource, UICollectionViewDelegate, UITableViewDataSource, UITableViewDelegate>
+@property (nonatomic, copy) NSArray<Album *> *(^source)(void);   // optional: other albums than the library's (Downloads)
+@property (nonatomic, copy) NSString *emptyText;
+@end
 @implementation CoverFlowVC {
-  UICollectionView *_cv; CoverFlowLayout *_lay; UILabel *_t, *_a, *_empty; UITableView *_tv; NSInteger _idx; UIView *_head;
+  UICollectionView *_cv; CoverFlowLayout *_lay; UILabel *_t, *_a, *_empty; UITableView *_tv; NSInteger _idx; UIView *_head; NSArray<Album *> *_albums;
 }
 - (UILabel *)label:(CGFloat)sz bold:(BOOL)b color:(UIColor *)c {
   UILabel *l = [UILabel new]; l.font = b ? [UIFont boldSystemFontOfSize:sz] : [UIFont systemFontOfSize:sz]; l.textColor = c; l.textAlignment = NSTextAlignmentCenter; [self.view addSubview:l]; return l;
@@ -1474,6 +1406,7 @@ static ListVC *PlaylistsRoot(void) {
   _empty = [self label:15 bold:NO color:DIM]; _empty.numberOfLines = 0;
   NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
   [nc addObserver:self selector:@selector(reloadAlbums) name:LibraryChangedNotification object:nil];
+  if (self.source) [nc addObserver:self selector:@selector(reloadAlbums) name:DownloadsChangedNotification object:nil];
   [nc addObserver:self selector:@selector(playerChanged) name:PlayerChangedNotification object:nil];
   [self reloadAlbums];
 }
@@ -1490,35 +1423,36 @@ static ListVC *PlaylistsRoot(void) {
   }
   _empty.frame = CGRectInset(self.view.bounds, 24, 0);
 }
-- (Album *)cur { NSArray *a = [Library shared].albums; return _idx < (NSInteger)a.count ? a[_idx] : nil; }
+- (Album *)cur { NSArray *a = _albums; return _idx < (NSInteger)a.count ? a[_idx] : nil; }
 - (void)reloadAlbums {
+  _albums = self.source ? self.source() : [Library shared].albums;
   _idx = 0; [_cv reloadData]; _cv.contentOffset = CGPointZero; [self showLabels]; [_tv reloadData];
-  _empty.text = [Library shared].albums.count ? nil : ([Library shared].status ?: @"No albums yet");
+  _empty.text = _albums.count ? nil : (self.emptyText ?: ([Library shared].status ?: @"No albums yet"));
 }
 - (void)showLabels { _t.text = [self cur].title; _a.text = [self cur].artist; }
 - (void)showTracks { [_tv reloadData]; }
 - (void)playerChanged { [_tv reloadData]; }
-- (NSInteger)collectionView:(UICollectionView *)cv numberOfItemsInSection:(NSInteger)s { return [Library shared].albums.count; }
+- (NSInteger)collectionView:(UICollectionView *)cv numberOfItemsInSection:(NSInteger)s { return _albums.count; }
 - (UICollectionViewCell *)collectionView:(UICollectionView *)cv cellForItemAtIndexPath:(NSIndexPath *)ip {
   CoverCell *c = [cv dequeueReusableCellWithReuseIdentifier:@"c" forIndexPath:ip];
-  Album *a = [Library shared].albums[ip.item]; [c setImage:[Art placeholder]];
+  Album *a = _albums[ip.item]; [c setImage:[Art placeholder]];
   NSString *tok = [NSString stringWithFormat:@"%p", a]; c.token = tok;
   [Art image:a.tracks.firstObject size:260 done:^(UIImage *i) { if (i && [c.token isEqualToString:tok]) [c setImage:i]; }];
   return c;
 }
 - (void)collectionView:(UICollectionView *)cv didSelectItemAtIndexPath:(NSIndexPath *)ip {
-  if (ip.item == _idx) [self.navigationController pushViewController:AlbumDetail([Library shared].albums[ip.item]) animated:YES];
+  if (ip.item == _idx) [self.navigationController pushViewController:AlbumDetail(_albums[ip.item]) animated:YES];
   else [cv setContentOffset:CGPointMake(ip.item * _lay.spacing, 0) animated:YES];
 }
 - (void)held:(UILongPressGestureRecognizer *)g {
   if (g.state != UIGestureRecognizerStateBegan) return;
-  NSArray *albums = [Library shared].albums; if (!albums.count) return;
+  NSArray *albums = _albums; if (!albums.count) return;
   NSIndexPath *ip = [_cv indexPathForItemAtPoint:[g locationInView:_cv]];
   NSInteger i = ip ? ip.item : _idx;
   if (i >= 0 && i < (NSInteger)albums.count) AlbumOptions(self, albums[i]);
 }
 - (void)scrollViewDidScroll:(UIScrollView *)sv {
-  NSInteger n = [Library shared].albums.count; if (sv != _cv || !n) return;
+  NSInteger n = _albums.count; if (sv != _cv || !n) return;
   NSInteger i = MAX(0, MIN(n - 1, (NSInteger)lround(sv.contentOffset.x / _lay.spacing)));
   if (i == _idx) return;
   _idx = i; [self showLabels];
@@ -1579,9 +1513,12 @@ static ListVC *PlaylistsRoot(void) {
 }
 @end
 
-@interface AlbumGridVC : UIViewController <UICollectionViewDataSource, UICollectionViewDelegateFlowLayout> @end
+@interface AlbumGridVC : UIViewController <UICollectionViewDataSource, UICollectionViewDelegateFlowLayout>
+@property (nonatomic, copy) NSArray<Album *> *(^source)(void);   // optional: other albums than the library's (Downloads)
+@property (nonatomic, copy) NSString *emptyText;
+@end
 @implementation AlbumGridVC {
-  UICollectionView *_cv; UILabel *_empty; UIView *_jump; NSArray<NSString *> *_letters; NSArray<NSNumber *> *_first; CGFloat _rowH;
+  UICollectionView *_cv; UILabel *_empty; UIView *_jump; NSArray<NSString *> *_letters; NSArray<NSNumber *> *_first; CGFloat _rowH; NSArray<Album *> *_albums;
 }
 - (void)viewDidLoad {
   [super viewDidLoad];
@@ -1599,6 +1536,7 @@ static ListVC *PlaylistsRoot(void) {
   _jump = [UIView new]; [self.view addSubview:_jump];
   UILongPressGestureRecognizer *g = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(jumped:)]; g.minimumPressDuration = 0; [_jump addGestureRecognizer:g];
   [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:LibraryChangedNotification object:nil];
+  if (self.source) [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:DownloadsChangedNotification object:nil];
   [self reload];
 }
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
@@ -1608,8 +1546,9 @@ static ListVC *PlaylistsRoot(void) {
   [self layoutJump];
 }
 - (void)reload {
-  NSArray<Album *> *albums = [Library shared].albums;
-  _empty.text = albums.count ? nil : ([Library shared].status ?: @"No albums yet");
+  _albums = self.source ? self.source() : [Library shared].albums;
+  NSArray<Album *> *albums = _albums;
+  _empty.text = albums.count ? nil : (self.emptyText ?: ([Library shared].status ?: @"No albums yet"));
   BOOL byTitle = [Settings intFor:@"albumSort"] == 1;
   NSMutableArray *ls = [NSMutableArray array], *fi = [NSMutableArray array]; NSMutableSet *seen = [NSMutableSet set];
   for (NSUInteger i = 0; i < albums.count; i++) {
@@ -1640,23 +1579,23 @@ static ListVC *PlaylistsRoot(void) {
 - (void)held:(UILongPressGestureRecognizer *)g {
   if (g.state != UIGestureRecognizerStateBegan) return;
   NSIndexPath *ip = [_cv indexPathForItemAtPoint:[g locationInView:_cv]]; if (!ip) return;
-  AlbumOptions(self, [Library shared].albums[ip.item]);
+  AlbumOptions(self, _albums[ip.item]);
 }
-- (NSInteger)collectionView:(UICollectionView *)cv numberOfItemsInSection:(NSInteger)s { return [Library shared].albums.count; }
+- (NSInteger)collectionView:(UICollectionView *)cv numberOfItemsInSection:(NSInteger)s { return _albums.count; }
 - (CGSize)collectionView:(UICollectionView *)cv layout:(UICollectionViewLayout *)l sizeForItemAtIndexPath:(NSIndexPath *)ip {
   CGFloat W = cv.bounds.size.width, cols = W >= 500 ? 3 : 2, w = floor((W - 16 - 28 - 12 * (cols - 1)) / cols);
   return CGSizeMake(w, w + 46);
 }
 - (UICollectionViewCell *)collectionView:(UICollectionView *)cv cellForItemAtIndexPath:(NSIndexPath *)ip {
   AlbumCell *c = [cv dequeueReusableCellWithReuseIdentifier:@"a" forIndexPath:ip];
-  Album *a = [Library shared].albums[ip.item];
+  Album *a = _albums[ip.item];
   c.t.text = a.title; c.a.text = a.artist; c.art.image = [Art placeholder];
   NSString *tok = [NSString stringWithFormat:@"%p", a]; c.token = tok;
   [Art image:a.tracks.firstObject size:200 done:^(UIImage *i) { if (i && [c.token isEqualToString:tok]) c.art.image = i; }];
   return c;
 }
 - (void)collectionView:(UICollectionView *)cv didSelectItemAtIndexPath:(NSIndexPath *)ip {
-  [self.navigationController pushViewController:AlbumDetail([Library shared].albums[ip.item]) animated:YES];
+  [self.navigationController pushViewController:AlbumDetail(_albums[ip.item]) animated:YES];
 }
 @end
 
@@ -1699,6 +1638,81 @@ static ListVC *PlaylistsRoot(void) {
   [self.view addSubview:_child.view]; [_child didMoveToParentViewController:self];
 }
 @end
+
+#pragma mark - Downloads tab (Songs / Albums / Artists saved on this iPod)
+
+// The Songs, Artists and (in list view) Albums lists, with what is downloading and what failed underneath.
+static ListVC *DLListPage(NSInteger mode) {
+  ListVC *v = [ListVC new]; v.watchesDownloads = YES; v.ownEmpty = YES;
+  v.emptyText = @"No downloads yet.\nSwipe a song, album or artist and tap Download,\nor tap Download on an album page.";
+  v.build = ^NSArray *(NSString *q) {
+    Downloads *dl = [Downloads shared]; NSMutableArray *out = [NSMutableArray array];
+    NSArray<Track *> *done = dl.tracks;
+    if (done.count) {
+      NSString *head = [NSString stringWithFormat:@"%@ %@ · %@", FormatCount((NSInteger)done.count), done.count == 1 ? @"song" : @"songs", FormatBytes(dl.totalBytes)];
+      NSMutableArray *rows = [NSMutableArray array];
+      if (mode == 1) for (Album *al in DLAlbums(done)) {
+        Row *r = AlbumRow(al); r.recent = nil; NSArray *tr = al.tracks; r.del = ^{ RemoveDownloads(tr); }; [rows addObject:r];
+      } else if (mode == 2) for (Artist *x in DLArtists(DLAlbums(done))) {
+        Row *r = ArtistRow(x); r.recent = nil; NSArray *tr = ArtistTracks(x); r.del = ^{ RemoveDownloads(tr); }; [rows addObject:r];
+      } else for (Track *t in done) {
+        Row *r = SongRow(t, done); r.recent = nil; r.del = ^{ [[Downloads shared] remove:t]; }; [rows addObject:r];
+      }
+      [out addObject:S(head, rows)];
+    }
+    [out addObjectsFromArray:DLStatusSecs()];
+    return out;
+  };
+  return v;
+}
+
+@interface DownloadsVC : UIViewController
+@property (nonatomic) BOOL root;   // a tab of its own: Shuffle goes on the left
+@end
+@implementation DownloadsVC {
+  UIView *_bar; UISegmentedControl *_sg; UIViewController *_child; NSInteger _seg, _view;
+}
+- (void)viewDidLoad {
+  [super viewDidLoad];
+  self.title = @"Downloads"; self.view.backgroundColor = ART;
+  self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
+  UIBarButtonItem *sh = BarItem(@"Shuffle", self, @selector(shuffle));
+  if (self.root) self.navigationItem.leftBarButtonItem = sh; else self.navigationItem.rightBarButtonItem = sh;
+  _bar = [UIView new]; [self.view addSubview:_bar];
+  _sg = [[UISegmentedControl alloc] initWithItems:@[@"Songs", @"Albums", @"Artists"]]; _sg.tintColor = ACCENT;
+  _sg.selectedSegmentIndex = MAX(0, MIN(2, [[NSUserDefaults standardUserDefaults] integerForKey:@"downloadsView"]));
+  [_sg addTarget:self action:@selector(picked) forControlEvents:UIControlEventValueChanged];
+  [_bar addSubview:_sg];
+  _seg = -1;
+  [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(settingChanged:) name:SettingsChangedNotification object:nil];
+  [self show];
+}
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
+- (void)shuffle { NSArray<Track *> *t = [Downloads shared].tracks; if (t.count) [[Player shared] shuffleQueue:t]; }
+- (void)picked { [[NSUserDefaults standardUserDefaults] setInteger:_sg.selectedSegmentIndex forKey:@"downloadsView"]; [self show]; }
+- (void)settingChanged:(NSNotification *)n { if ([n.userInfo[@"key"] isEqual:@"albumView"] || [n.userInfo[@"key"] isEqual:@"albumSort"]) { _seg = -1; [self show]; } }
+- (void)show {
+  NSInteger s = _sg.selectedSegmentIndex, m = MAX(0, MIN(2, [Settings intFor:@"albumView"]));
+  if (_child && s == _seg && (s != 1 || m == _view)) return;
+  if (_child) { [_child willMoveToParentViewController:nil]; [_child.view removeFromSuperview]; [_child removeFromParentViewController]; }
+  _seg = s; _view = m;
+  NSArray<Album *> *(^albums)(void) = ^NSArray<Album *> *{ return DLAlbums([Downloads shared].tracks); };
+  NSString *none = @"No downloaded albums yet.";
+  if (s == 1 && m == 0) { AlbumGridVC *g = [AlbumGridVC new]; g.source = albums; g.emptyText = none; _child = g; }
+  else if (s == 1 && m == 2) { CoverFlowVC *c = [CoverFlowVC new]; c.source = albums; c.emptyText = none; _child = c; }
+  else _child = DLListPage(s);
+  [self addChildViewController:_child]; [self.view insertSubview:_child.view belowSubview:_bar]; [_child didMoveToParentViewController:self];
+  [self.view setNeedsLayout];
+}
+- (void)viewDidLayoutSubviews {
+  [super viewDidLayoutSubviews];
+  CGFloat top = self.view.safeAreaInsets.top, W = self.view.bounds.size.width, H = self.view.bounds.size.height;
+  _bar.frame = CGRectMake(0, top, W, 52); _sg.frame = CGRectMake(16, 10, W - 32, 32);
+  _child.view.frame = CGRectMake(0, top + 52, W, H - top - 52);
+}
+@end
+
+UIViewController *MakeDownloadsScreen(BOOL root) { DownloadsVC *v = [DownloadsVC new]; v.root = root; return v; }
 
 #pragma mark - Up Next (the queue)
 
