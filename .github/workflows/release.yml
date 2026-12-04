@@ -32,11 +32,15 @@ jobs:
           VER="$(grep '^Version:' src/UtopiaMusicPlayer/control | cut -d' ' -f2)"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           if [ "v$VER" != "$TAG" ]; then echo "::warning::Tag $TAG doesn't match Version: $VER in control"; fi
+          # The repo must stay signed (newer apt rejects unsigned repos), so stop now rather than publish an unsigned one.
+          if [ -z "$REPO_GPG_KEY" ]; then echo "::error::Add the REPO_GPG_KEY secret (Settings > Secrets and variables > Actions)"; exit 1; fi
+        env:
+          REPO_GPG_KEY: ${{ secrets.REPO_GPG_KEY }}
 
       - name: Install Theos
         run: |
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"; THEOS="$HOME/theos"
-          brew install ldid make dpkg xz
+          brew install ldid make dpkg xz gnupg
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
           curl -sL https://github.com/theos/sdks/archive/master.tar.gz | tar -xz -C "$RUNNER_TEMP"
           mkdir -p "$THEOS/sdks" && mv "$RUNNER_TEMP"/sdks-master/*.sdk "$THEOS/sdks/"
@@ -58,11 +62,13 @@ jobs:
           body: |
             **Install from the repo** (gets updates automatically): add `https://cdn.jsdelivr.net/gh/txkex/utopia-music-player@main/docs/` in Sileo, Zebra or Cydia, or open the [install page](https://txkex.github.io/Utopia-Music-Player/) on your device.
 
-            **Or install this file directly:** download the `.deb` below and open it in Filza, or run `dpkg -i` on it over SSH, then `uicache -a`.
+            **Or install this file directly:** download the `.deb` below and open it in Filza, or run `dpkg -i` on it over SSH, then `uicache -a`. If your package manager says the repo isn't signed or has no public key, do this once: the package installs the repo's key, and updates come through Sileo after that.
 
             Requires a jailbroken device on iOS 12 or later. See [CHANGELOG.md](https://github.com/txkex/Utopia-Music-Player/blob/main/CHANGELOG.md) for what's new.
 
       - name: Add it to the APT repo
+        env:
+          REPO_GPG_KEY: ${{ secrets.REPO_GPG_KEY }}
         run: |
           cp "$DEB" "$RUNNER_TEMP/"
           git fetch origin main && git checkout -B main origin/main
@@ -77,7 +83,7 @@ jobs:
       - name: Refresh the mirror Sileo reads from
         run: |
           for n in Utopia-Music-Player utopia-music-player; do
-            for f in Release Packages Packages.gz Packages.bz2 Packages.xz; do
+            for f in InRelease Release Release.gpg Packages Packages.gz Packages.bz2 Packages.xz; do
               curl -s -o /dev/null "https://purge.jsdelivr.net/gh/txkex/$n@main/docs/$f" || true
             done
           done

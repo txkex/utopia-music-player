@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- **Signed repo:** the Utopia repo is now signed, and Utopia installs the repo's key. Package managers on newer apt that refused the repo as unsigned now accept it once Utopia is installed, so updates come through Sileo, Zebra or Cydia.
+
 ## 0.3.1
 
 - **Bolder animated themes:** brighter, bigger and busier motion in every theme: more rain, petals, bubbles, stars and embers, stronger glows, a faster neon grid, more visible light sweeps and CRT roll. Now Playing shows the theme motion at full strength.

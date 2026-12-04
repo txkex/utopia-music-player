@@ -34,6 +34,8 @@ Or open the [install page](https://txkex.github.io/Utopia-Music-Player/) on your
 
 **From the file:** download the `.deb` from [the latest release](https://github.com/txkex/Utopia-Music-Player/releases/latest), open it in Filza (or run `dpkg -i` over SSH), then run `uicache -a`.
 
+> **Sileo says the repo isn't signed, has no public key (`NO_PUBKEY`), or can't find the package?** Some setups only accept repos whose key is already on the device. Install the `.deb` from the file once, as above: it adds the repo's key, and after that the repo works and updates arrive in Sileo as usual. The key is also at [`docs/utopia.asc`](docs/utopia.asc) (fingerprint `DABD 3E85 88F5 5F42 8A5B  1D30 BCD8 D3FC 54EE F2D4`).
+
 ## Features
 
 <table>
@@ -145,9 +147,9 @@ make install THEOS_DEVICE_IP=<your device's IP>   # optional: install over SSH
 
 1. Raise `Version:` in `src/UtopiaMusicPlayer/control` and add a section to `CHANGELOG.md`.
 2. Commit, then tag and push: `git tag v0.3.1 && git push origin main v0.3.1`
-3. GitHub Actions ([release.yml](.github/workflows/release.yml)) builds the `.deb`, creates the release with the file attached, and adds it to the APT repo in `docs/`.
+3. GitHub Actions ([release.yml](.github/workflows/release.yml)) builds the `.deb`, creates the release with the file attached, and adds it to the APT repo in `docs/`, signed with the repo key from the `REPO_GPG_KEY` secret.
 
-To build and index the repo yourself instead, run `bash scripts/update-repo.sh` in WSL.
+To build and index the repo yourself instead, import the repo key into gpg and run `bash scripts/update-repo.sh` in WSL.
 </details>
 
 <details>

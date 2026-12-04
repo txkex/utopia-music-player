@@ -1,0 +1,39 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: Utopia
+Label: Utopia
+Suite: stable
+Version: 1.0
+Codename: ios
+Architectures: iphoneos-arm
+Components: main
+Description: Utopia music player for jailbroken iOS 12+
+Date: Fri, 04 Dec 2026 03:31:27 +0000
+MD5Sum:
+ 3ef58344fe4ec188bbfcef77f7aff460 768 Packages
+ 6a568b5ebd97188df20830d583e73080 504 Packages.gz
+ 92ed25564af39c1e731af94373ed8b6d 561 Packages.bz2
+ 8c7d8e2b6bbc0546ecc4e7143ae41487 576 Packages.xz
+SHA256:
+ 2d805a1a3107f3a570ff3bee92cae48e98808dc83a3f0f880067347cb23ae0db 768 Packages
+ df00f742f67e971cf42919aae9e65d4588eecc538100eb2189133da1924c0ba0 504 Packages.gz
+ 4bc95186bfb4fe3d9d91ff74ff2944cb93f330b28e3bd7127627ba7152b1db70 561 Packages.bz2
+ b04c4a5d5c2e2e68a616227e751d4f6f28ff9caf248d199fc57f2b1e33fd738e 576 Packages.xz
+
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEE2r0+hYj1X0KKWx0wvNjT/FTu8tQFAmsSOSYACgkQvNjT/FTu
+8tSfghAAghDoFOQwWtAjoPr32EW1k3YYF79u0rNNJ2gIe+nxuPKZtmMlfsNU9GvZ
+8XJYLnkVkIoxlvXfQyi9NkD7YCIAxCNEx2nZiq0Q0o6nqjtI3YSvyRdF9pwsVLaa
+14Bw8vMjVtJgd67C1Cjy1gbd5lGAYMDZAuRPew6wJc0DFLeb5ABQdir0/q+McmTB
+zMojhYrpnVw+3c0n9FNU7DEl829AOy33x7CQxNDs9rnIB65eXfuD3iBaZAx9qSLD
+9Aynkx1H1En1RPbBh1gniT7V12VX+eKNf0Yo0OiuqRHv8OL5iIZMufmoJQspJtsm
+pi80Hn0Nna1I54BW4Sr0g5gb5j7cMo9QMclqcvsal/dQwQsyWxV2hy7sM13XA2tt
+Y9r3ucEaHMkdMLp3xVBIkHgM4VS0kMJLyBV1jODL0++Gk8PRSjRdSYV6hDIG/lSE
+3Uoc8PgptDF9pK6oIxRRM6tMP3JzWCXpcU65a3hV/4qM/W/soD0AxXfl88bYljpj
+YO6hR6waCiinVREglTGH4zO5uPf5LZ/3cYHtPAR0kbWVkYszoHstU4x4nz6TX9EV
+fZfbg/xF0V1dvCXvlmGiR1Ac1USPWiD8+3TpHeT+nxm9fiaHtkbSAJV5qaUXHyYe
+t11zZRtHq4VYl3tJlX4LWfdrDloXAUZVKvkZvLmVALOHpMS6BhQ=
+=mzsx
+-----END PGP SIGNATURE-----

@@ -145,7 +145,7 @@
       <img class="appicon" src="CydiaIcon.png" alt="Utopia app icon">
       <h1><span>Utopia</span></h1>
       <p class="lede">A music player for your Jellyfin server and the music on your iPod or iPhone. One library, an equalizer, synced lyrics, and themes that move.</p>
-      <ul class="pills"><li>Jailbroken iOS 12+</li><li>Free &amp; open source</li><li>MIT license</li><li>v0.3.0</li></ul>
+      <ul class="pills"><li>Jailbroken iOS 12+</li><li>Free &amp; open source</li><li>MIT license</li><li>v0.3.2</li></ul>
       <div class="btns">
         <a class="btn-main" href="sileo://source/https://cdn.jsdelivr.net/gh/txkex/utopia-music-player@main/docs/">Add to Sileo</a>
         <a class="btn-alt" href="zbra://sources/add/https://cdn.jsdelivr.net/gh/txkex/utopia-music-player@main/docs/">Zebra</a>
@@ -155,7 +155,7 @@
         <code id="src">https://cdn.jsdelivr.net/gh/txkex/utopia-music-player@main/docs/</code>
         <button id="copy" type="button">Copy</button>
       </div>
-      <p class="hint">Open this page on your device and tap a button, or add the source by hand.</p>
+      <p class="hint">Open this page on your device and tap a button, or add the source by hand. Repo not signed or <i>NO_PUBKEY</i>? <a href="#install" style="color:inherit">See the fix below.</a></p>
     </div>
     <div class="stage" aria-label="Utopia in three themes">
       <div class="phone p1"><img src="img/theme-cosmic.gif" alt="Cosmic theme: twinkling stars and a shooting star"></div>
@@ -213,6 +213,7 @@
       <li class="reveal"><b>Install Utopia</b>Find Utopia in the source, under Multimedia, and install it. It shows up on your home screen.</li>
       <li class="reveal"><b>Pick your music</b>Open Settings in the app: choose On this iPod, Jellyfin, or both, then pick a theme.</li>
     </ol>
+    <p class="hint reveal" style="margin-top:22px"><b>Sileo says the repo isn't signed, has no public key, or can't find the package?</b> Some setups only trust repos whose key is already on the device. Install Utopia from the file once: download the <code>.deb</code> from the <a href="https://github.com/txkex/Utopia-Music-Player/releases/latest" style="color:inherit">latest release</a> and open it in Filza (or <code>dpkg -i</code> it over SSH, then <code>uicache -a</code>). It adds the repo's <a href="utopia.asc" style="color:inherit">signing key</a>, and the source works in Sileo from then on, updates included.</p>
   </div>
 </section>
 
