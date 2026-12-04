@@ -4,8 +4,8 @@
 
 # Utopia
 
-**A music player for your Jellyfin server and the music on your iPod or iPhone.**<br>
-One library, a 10-band equalizer, synced lyrics, playlists, and 28 themes that move.
+**A music player for your iPod touch.**<br>
+Your library, synced lyrics, an equalizer and 28 themes, with Jellyfin support built in.
 
 [![Release](https://img.shields.io/github/v/release/txkex/utopia-music-player?style=for-the-badge&color=fa456b&label=release)](https://github.com/txkex/utopia-music-player/releases/latest)
 [![iOS 12+](https://img.shields.io/badge/iOS-12%2B%20jailbroken-7c4dff?style=for-the-badge&logo=apple&logoColor=white)](#install)
@@ -30,11 +30,11 @@ One library, a 10-band equalizer, synced lyrics, playlists, and 28 themes that m
 https://txkex.github.io/utopia-music-player/
 ```
 
-Or open the [install page](https://txkex.github.io/utopia-music-player/) on your device and tap *Add to Sileo*.
+Or open the [install page](https://txkex.github.io/utopia-music-player/) on your iPod and tap *Add to Sileo*, *Zebra* or *Cydia*.
 
 **From the file:** download the `.deb` from [the latest release](https://github.com/txkex/utopia-music-player/releases/latest), open it in Filza (or run `dpkg -i` over SSH), then run `uicache -a`.
 
-> **Sileo says the repo isn't signed, has no public key (`NO_PUBKEY`), or can't find the package?** Some setups only accept repos whose key is already on the device. Install the `.deb` from the file once, as above: it adds the repo's key, and after that the repo works and updates arrive in Sileo as usual. The key is also at [`docs/utopia.asc`](docs/utopia.asc) (fingerprint `DABD 3E85 88F5 5F42 8A5B  1D30 BCD8 D3FC 54EE F2D4`).
+> **Your package manager says the source isn't signed or has no public key (`NO_PUBKEY`)?** Install the `.deb` from the file once, as above. It adds the repo's key, and updates work from then on. The key is also at [`docs/utopia.asc`](docs/utopia.asc) (fingerprint `DABD 3E85 88F5 5F42 8A5B  1D30 BCD8 D3FC 54EE F2D4`).
 
 ## Features
 
@@ -42,56 +42,56 @@ Or open the [install page](https://txkex.github.io/utopia-music-player/) on your
 <tr>
 <td width="50%" valign="top">
 
-### 🎵 One library
-Play your **Jellyfin** server, the **music on the device**, or both merged together, with duplicates hidden. Built for 20,000+ songs on an old iPod touch.
+### 🎵 Your iPod library
+Plays the music already on your iPod, no setup needed. Fast with 20,000+ songs, even on an old iPod touch.
 
 </td>
 <td width="50%" valign="top">
 
-### 🎚️ 10-band equalizer
-A preamp and 13 presets. It works on everything you play, streamed or local, and you can change it while a song plays.
+### ☁️ Jellyfin support
+Stream from your server or download songs for offline, merged with your iPod library.
 
 </td>
 </tr>
 <tr>
+<td valign="top">
+
+### 🎚️ 10-band equalizer
+13 presets and a preamp.
+
+</td>
 <td valign="top">
 
 ### 🎤 Synced lyrics
-Your own `.lrc` files first, then Jellyfin, the song's tag, then LRCLIB. Tap a line to jump to it; nudge the timing per song.
+From `.lrc` files, tags or LRCLIB. Tap a line to jump to it.
 
 </td>
+</tr>
+<tr>
 <td valign="top">
 
 ### 📝 Playlists
-Make your own, use smart playlists, or import **M3U/M3U8, PLS, XSPF, WPL/ASX** and **iTunes** playlists.
+Your own, smart ones, or imported M3U, PLS and iTunes playlists.
 
 </td>
-</tr>
-<tr>
 <td valign="top">
 
 ### ⏭️ Gapless & crossfade
-Albums play without gaps, or blend songs together. Sleep timer, playback speed, and it resumes where you left off.
-
-</td>
-<td valign="top">
-
-### 📊 Listening stats
-Top artists, albums and songs by week, month, year or all time, plus favorites and a Home tab.
+Plus a sleep timer, and it resumes where you left off.
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### ⬇️ Downloads
-Save Jellyfin songs to the device for offline listening, in the quality you pick.
+### 📊 Listening stats
+Your top artists, albums and songs.
 
 </td>
 <td valign="top">
 
-### 🖼️ Your metadata first
-Covers and years come from your files and Jellyfin. Utopia only looks online (iTunes, Deezer) when both are missing, and you can turn that off.
+### 🛠️ Open source
+MIT licensed. Add your own theme (see [Contributing](#contributing)).
 
 </td>
 </tr>
@@ -99,7 +99,7 @@ Covers and years come from your files and Jellyfin. Utopia only looks online (iT
 
 ## Themes
 
-A theme changes the colors, typeface, icons, the mini player, and an **animated background**. Here are 6 of the 28, recorded on an iPod touch:
+Six of the 28, recorded on an iPod touch:
 
 <div align="center">
 <table>
@@ -116,7 +116,7 @@ A theme changes the colors, typeface, icons, the mini player, and an **animated 
 </table>
 </div>
 
-**Also included:** Lo-Fi Rain, Sakura, Terminal, Aurora, Deep Sea, Frutiger Aero, Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, Zune, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome and Cassette. Themes named after a product are inspired by its style and not affiliated with it.
+**Plus 22 more:** Lo-Fi Rain, Sakura, Terminal, Aurora, Deep Sea, Frutiger Aero, Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, Zune, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome and Cassette. Themes named after a product are inspired by its style and not affiliated with it.
 
 Animation turns off with **Settings > Theme > Animated backgrounds**, and on its own with Reduce Motion or Low Power Mode.
 
