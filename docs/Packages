@@ -12,10 +12,10 @@ MD5sum: dff5925b2432d3b44762975ba3e58c82
 SHA1: 27dcb35c1b77e53f3c29fca7cffa53c281215303
 SHA256: f50884c90b78ce85f7d3725500a45c6f232e639fd70ba1e4b815d52ab3a460e5
 Section: Multimedia
-Homepage: https://github.com/txkex/Utopia-Music-Player
+Homepage: https://github.com/txkex/utopia-music-player
 Description: Music player for Jellyfin (20,000+ songs) and your on-device library, with equalizer, lyrics, playlists, listening stats and animated themes.
 Author: txkex
-Icon: https://txkex.github.io/Utopia-Music-Player/CydiaIcon.png
+Icon: https://txkex.github.io/utopia-music-player/CydiaIcon.png
 Name: Utopia
 
 Package: com.txkex.utopia
@@ -32,9 +32,9 @@ MD5sum: b912c04d6961ff8471b53acb298526cb
 SHA1: 3a8efd09141a960182982d2c1b04f065f8e7c8f0
 SHA256: 1ef0853b44bfa3dc56989e2742a61e6e3c51e1ea48be14cf8e09df3062d21473
 Section: Multimedia
-Homepage: https://github.com/txkex/Utopia-Music-Player
+Homepage: https://github.com/txkex/utopia-music-player
 Description: Music player for Jellyfin (20,000+ songs) and your on-device library, with equalizer, lyrics, playlists, listening stats and animated themes.
 Author: txkex
-Icon: https://txkex.github.io/Utopia-Music-Player/CydiaIcon.png
+Icon: https://txkex.github.io/utopia-music-player/CydiaIcon.png
 Name: Utopia
 

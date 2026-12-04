@@ -7,12 +7,12 @@
 **A music player for your Jellyfin server and the music on your iPod or iPhone.**<br>
 One library, a 10-band equalizer, synced lyrics, playlists, and 28 themes that move.
 
-[![Release](https://img.shields.io/github/v/release/txkex/Utopia-Music-Player?style=for-the-badge&color=fa456b&label=release)](https://github.com/txkex/Utopia-Music-Player/releases/latest)
+[![Release](https://img.shields.io/github/v/release/txkex/utopia-music-player?style=for-the-badge&color=fa456b&label=release)](https://github.com/txkex/utopia-music-player/releases/latest)
 [![iOS 12+](https://img.shields.io/badge/iOS-12%2B%20jailbroken-7c4dff?style=for-the-badge&logo=apple&logoColor=white)](#install)
 [![Jellyfin](https://img.shields.io/badge/Jellyfin-supported-00a4dc?style=for-the-badge&logo=jellyfin&logoColor=white)](https://jellyfin.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2bbd6e?style=for-the-badge)](LICENSE)
 
-### [🌐 Install page](https://txkex.github.io/Utopia-Music-Player/) &nbsp;·&nbsp; [⬇️ Download the .deb](https://github.com/txkex/Utopia-Music-Player/releases/latest) &nbsp;·&nbsp; [🐞 Report a problem](https://github.com/txkex/Utopia-Music-Player/issues)
+### [🌐 Install page](https://txkex.github.io/utopia-music-player/) &nbsp;·&nbsp; [⬇️ Download the .deb](https://github.com/txkex/utopia-music-player/releases/latest) &nbsp;·&nbsp; [🐞 Report a problem](https://github.com/txkex/utopia-music-player/issues)
 
 <br>
 
@@ -24,15 +24,15 @@ One library, a 10-band equalizer, synced lyrics, playlists, and 28 themes that m
 
 ## Install
 
-**From the repo** (recommended: you get updates automatically). Add this source in **Sileo**, **Zebra** or **Cydia**, then install **Utopia** (type it with the capitals, as shown):
+**From the repo** (recommended: you get updates automatically). Add this source in **Sileo**, **Zebra** or **Cydia**, then install **Utopia**:
 
 ```
-https://txkex.github.io/Utopia-Music-Player/
+https://txkex.github.io/utopia-music-player/
 ```
 
-Or open the [install page](https://txkex.github.io/Utopia-Music-Player/) on your device and tap *Add to Sileo*.
+Or open the [install page](https://txkex.github.io/utopia-music-player/) on your device and tap *Add to Sileo*.
 
-**From the file:** download the `.deb` from [the latest release](https://github.com/txkex/Utopia-Music-Player/releases/latest), open it in Filza (or run `dpkg -i` over SSH), then run `uicache -a`.
+**From the file:** download the `.deb` from [the latest release](https://github.com/txkex/utopia-music-player/releases/latest), open it in Filza (or run `dpkg -i` over SSH), then run `uicache -a`.
 
 > **Sileo says the repo isn't signed, has no public key (`NO_PUBKEY`), or can't find the package?** Some setups only accept repos whose key is already on the device. Install the `.deb` from the file once, as above: it adds the repo's key, and after that the repo works and updates arrive in Sileo as usual. The key is also at [`docs/utopia.asc`](docs/utopia.asc) (fingerprint `DABD 3E85 88F5 5F42 8A5B  1D30 BCD8 D3FC 54EE F2D4`).
 
@@ -136,8 +136,8 @@ Animation turns off with **Settings > Theme > Animated backgrounds**, and on its
 You need [Theos](https://theos.dev/docs/installation) (Linux, WSL or macOS) with an iOS SDK.
 
 ```bash
-git clone https://github.com/txkex/Utopia-Music-Player.git
-cd Utopia-Music-Player/src/UtopiaMusicPlayer
+git clone https://github.com/txkex/utopia-music-player.git
+cd utopia-music-player/src/UtopiaMusicPlayer
 make package FINALPACKAGE=1                       # the .deb lands in packages/
 make install THEOS_DEVICE_IP=<your device's IP>   # optional: install over SSH
 ```

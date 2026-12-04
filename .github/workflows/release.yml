@@ -60,11 +60,11 @@ jobs:
           name: Utopia ${{ steps.tag.outputs.tag }}
           files: ${{ env.DEB }}
           body: |
-            **Install from the repo** (gets updates automatically): add `https://txkex.github.io/Utopia-Music-Player/` in Sileo, Zebra or Cydia, or open the [install page](https://txkex.github.io/Utopia-Music-Player/) on your device.
+            **Install from the repo** (gets updates automatically): add `https://txkex.github.io/utopia-music-player/` in Sileo, Zebra or Cydia, or open the [install page](https://txkex.github.io/utopia-music-player/) on your device.
 
             **Or install this file directly:** download the `.deb` below and open it in Filza, or run `dpkg -i` on it over SSH, then `uicache -a`. If your package manager says the repo isn't signed or has no public key, do this once: the package installs the repo's key, and updates come through Sileo after that.
 
-            Requires a jailbroken device on iOS 12 or later. See [CHANGELOG.md](https://github.com/txkex/Utopia-Music-Player/blob/main/CHANGELOG.md) for what's new.
+            Requires a jailbroken device on iOS 12 or later. See [CHANGELOG.md](https://github.com/txkex/utopia-music-player/blob/main/CHANGELOG.md) for what's new.
 
       - name: Add it to the APT repo
         env:

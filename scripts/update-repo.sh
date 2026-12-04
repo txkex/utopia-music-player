@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the release .deb and refreshes the APT repo in docs/ (served by GitHub Pages at https://txkex.github.io/Utopia-Music-Player/).
+# Builds the release .deb and refreshes the APT repo in docs/ (served by GitHub Pages at https://txkex.github.io/utopia-music-player/).
 # Run it in WSL from the top of the repository:   bash scripts/update-repo.sh
 # Needs Theos ($THEOS) plus dpkg-dev:   sudo apt install dpkg-dev bzip2
 # You normally don't need this: pushing a version tag makes GitHub build and publish it (.github/workflows/release.yml).
