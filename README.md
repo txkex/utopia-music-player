@@ -43,7 +43,7 @@ Or open the [install page](https://txkex.github.io/utopia-music-player/) on your
 <td width="50%" valign="top">
 
 ### 🎵 Your iPod library
-Plays the music already on your iPod, no setup needed. Fast with 20,000+ songs, even on an old iPod touch.
+Plays the music already on your iPod, no setup needed. Fast with a large library, even on an old iPod touch.
 
 </td>
 <td width="50%" valign="top">
