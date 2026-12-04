@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Utopia: a music player for Jellyfin and your iPod</title>
-<meta name="description" content="Utopia is an open-source music player for jailbroken iOS 12+. It plays your Jellyfin server and the music on your device, with an equalizer, synced lyrics, playlists, listening stats and 28 animated themes.">
+<title>Utopia: a music player for iPod touch</title>
+<meta name="description" content="Utopia is a free, open-source music player for jailbroken iPod touch and iPhone (iOS 12+), with Jellyfin support, an equalizer, synced lyrics and 28 themes.">
 <meta name="theme-color" content="#0d0b14">
-<meta property="og:title" content="Utopia: a music player for Jellyfin and your iPod">
-<meta property="og:description" content="Open source, for jailbroken iOS 12+. Equalizer, synced lyrics, playlists, stats and 28 animated themes.">
+<meta property="og:title" content="Utopia: a music player for iPod touch">
+<meta property="og:description" content="A free music player for jailbroken iPod touch and iPhone, with Jellyfin support and 28 themes.">
 <meta property="og:image" content="https://txkex.github.io/utopia-music-player/img/social.png?v=4">
 <meta property="og:url" content="https://txkex.github.io/utopia-music-player/">
 <meta name="twitter:card" content="summary_large_image">
@@ -27,12 +27,12 @@
 
   /* The page background moves like the Utopia theme: two glows drifting, specks of light rising. */
   .sky { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-  .glow { position: absolute; border-radius: 50%; filter: blur(10px); opacity: .55; }
+  .glow { position: absolute; border-radius: 50%; opacity: .55; will-change: transform; }
   .glow.a { width: 900px; height: 900px; left: -380px; top: -420px; background: radial-gradient(closest-side, rgba(250,69,107,.55), transparent); animation: drift 16s ease-in-out infinite alternate; }
   .glow.b { width: 800px; height: 800px; right: -360px; top: -200px; background: radial-gradient(closest-side, rgba(124,77,255,.45), transparent); animation: drift 21s ease-in-out infinite alternate-reverse; }
   .glow.c { width: 700px; height: 700px; left: 30%; bottom: -520px; background: radial-gradient(closest-side, rgba(250,69,107,.25), transparent); animation: drift 26s ease-in-out infinite alternate; }
   @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(70px,50px) scale(1.12); } }
-  .mote { position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0; animation: rise linear infinite; }
+  .mote { will-change: transform, opacity; position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0; animation: rise linear infinite; }
   @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .55; } 100% { transform: translateY(-110vh); opacity: 0; } }
 
   /* Hero */
@@ -42,10 +42,13 @@
   .gh { display: inline-flex; align-items: center; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--soft); font-size: 15px; transition: color .2s, border-color .2s; }
   .gh:hover { color: var(--ink); border-color: rgba(255,255,255,.25); }
   .gh svg { width: 18px; height: 18px; margin-right: 8px; fill: currentColor; }
+  .gh img { width: 20px; height: 20px; border-radius: 5px; margin-right: 8px; }
+  .gh img.mark { width: auto; height: 15px; border-radius: 0; opacity: .85; }
+  .links { display: flex; } .links .gh + .gh { margin-left: 10px; }
+  .made { display: inline-flex; align-items: center; } .made img { width: 18px; height: 18px; border-radius: 4px; margin: 0 6px 0 4px; }
 
   .hero { display: grid; grid-template-columns: 1.05fr 1fr; grid-gap: 40px; align-items: center; padding: 48px 0 72px; }
-  .appicon { width: 92px; height: 92px; border-radius: 21px; box-shadow: 0 18px 50px rgba(250,69,107,.35), 0 4px 14px rgba(0,0,0,.5); animation: bob 6s ease-in-out infinite; }
-  @keyframes bob { 50% { transform: translateY(-6px) rotate(-2deg); } }
+  .appicon { width: 92px; height: 92px; border-radius: 21px; box-shadow: 0 18px 50px rgba(250,69,107,.35), 0 4px 14px rgba(0,0,0,.5); }
   h1 { font-size: 68px; line-height: 1; letter-spacing: -.035em; margin: 26px 0 14px; }
   h1 span { background: linear-gradient(90deg, #fff 0%, #ffd1dc 40%, var(--pink) 70%, var(--violet) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 8s ease-in-out infinite alternate; }
   @keyframes shine { to { background-position: 100% 0; } }
@@ -61,21 +64,33 @@
   .btn-alt:hover { background: rgba(255,255,255,.09); }
 
   .source { display: flex; align-items: center; max-width: 470px; margin-top: 8px; padding: 6px 6px 6px 16px; border-radius: 14px; background: rgba(0,0,0,.35); border: 1px solid var(--line); }
-  .source code { flex: 1; font: 15px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #ffd1dc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; -webkit-user-select: all; user-select: all; }
+  .source code { flex: 1; min-width: 0; font: 15px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #ffd1dc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; -webkit-user-select: all; user-select: all; }
   .source button { margin-left: 10px; padding: 9px 14px; border: 0; border-radius: 10px; background: rgba(255,255,255,.1); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s; }
   .source button:hover { background: rgba(255,255,255,.18); }
   .source button.done { background: #2bbd6e; }
   .hint { font-size: 14px; color: var(--faint); margin-top: 10px; }
 
   /* Phones */
-  .phone { position: relative; display: inline-block; padding: 9px; border-radius: 34px; background: linear-gradient(160deg, #3a3a44, #18181d 40%, #2a2a31); box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 1.5px rgba(255,255,255,.12); }
-  .phone img { display: block; width: 100%; height: auto; border-radius: 26px; background: #000; }
-  .stage { position: relative; height: 560px; }
-  .stage .phone { position: absolute; width: 230px; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
-  .stage .p1 { left: 2%; top: 70px; transform: rotate(-9deg); animation: float 7s ease-in-out infinite; }
-  .stage .p2 { left: 30%; top: 0; z-index: 2; width: 250px; animation: float 6s ease-in-out -2s infinite; }
-  .stage .p3 { left: 60%; top: 80px; transform: rotate(8deg); animation: float 8s ease-in-out -4s infinite; }
-  @keyframes float { 50% { margin-top: -12px; } }
+  /* iPod touch (7th generation) frame, drawn to the real proportions: 58.6 x 123.4 mm body, 4-inch 640 x 1136 screen */
+  .ipod { position: relative; display: block; width: 100%; padding: 29.8% 7.4%; border-radius: 13.7% / 6.5%;
+    background: linear-gradient(180deg, #121214, #0a0a0b);
+    box-shadow: 0 0 0 1.5px #6d6f74, 0 0 0 3px #2b2c2f, inset 0 0 0 1px rgba(255,255,255,.07), 0 30px 70px rgba(0,0,0,.6); }
+  .ipod::before { content: ""; position: absolute; left: 50%; top: 6.3%; width: 3.4%; height: 1.6%; margin-left: -1.7%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #2c3448, #08090c 70%); }
+  .ipod::after { content: ""; position: absolute; left: 50%; bottom: 2.85%; width: 17.7%; height: 8.4%; margin-left: -8.85%; border-radius: 50%; background: #0d0d0f;
+    box-shadow: inset 0 0 0 1px #2a2b2e, inset 0 1px 2px rgba(255,255,255,.06); }
+  .ipod .home { position: absolute; left: 50%; bottom: 5.6%; width: 6.2%; height: 2.9%; margin-left: -3.1%; border: 1px solid #5a5b60; border-radius: 22%; z-index: 1; }
+  .scr { position: relative; height: 0; padding-top: 177.5%; overflow: hidden; background: #000; }
+  .scr video, .scr img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+  .stage { position: relative; height: 620px; }
+  .stage .phone { position: absolute; width: 200px; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .stage .p1 .bob { animation: float 7s ease-in-out infinite; }
+  .stage .p2 .bob { animation: float 6s ease-in-out -2s infinite; }
+  .stage .p3 .bob { animation: float 8s ease-in-out -4s infinite; }
+  .stage .p1 { left: 2%; top: 70px; transform: rotate(-9deg); }
+  .stage .p2 { left: 31%; top: 0; z-index: 2; width: 218px; }
+  .stage .p3 { left: 60%; top: 80px; transform: rotate(8deg); }
+  @keyframes float { 50% { transform: translateY(-12px); } }
+  .bob { will-change: transform; }
 
   /* Sections */
   section { padding: 70px 0; }
@@ -85,14 +100,16 @@
 
   .themes { display: grid; grid-template-columns: repeat(3, minmax(0, 250px)); justify-content: center; grid-gap: 34px 26px; }
   .theme { text-align: center; }
-  .theme .phone { width: 100%; max-width: 200px; transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
-  .theme:hover .phone { transform: translateY(-8px) rotate(-1.5deg); box-shadow: 0 40px 90px rgba(0,0,0,.7), 0 0 0 1.5px var(--c), 0 0 50px -6px var(--c); }
+  .theme .frame { margin: 0 auto; max-width: 170px; }
+  .scr.shot { border-radius: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 24px 60px rgba(0,0,0,.55); }
+  .theme .shot { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+  .theme:hover .shot { transform: translateY(-8px) rotate(-1.5deg); box-shadow: 0 0 0 1.5px var(--c), 0 40px 90px rgba(0,0,0,.7), 0 0 50px -6px var(--c); }
   .theme h3 { margin: 16px 0 2px; font-size: 18px; }
   .theme p { margin: 0; font-size: 14px; color: var(--faint); }
   .more { margin-top: 36px; padding: 22px 24px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); color: var(--soft); font-size: 16px; }
   .more b { color: var(--ink); }
 
-  .features { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 18px; }
+  .features { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 18px; }
   .feat { padding: 24px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); transition: transform .25s, background .25s, border-color .25s; }
   .feat:hover { transform: translateY(-4px); background: rgba(255,255,255,.07); border-color: rgba(250,69,107,.35); }
   .feat .ic { width: 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; background: linear-gradient(135deg, var(--a, var(--pink)), var(--b, var(--violet))); box-shadow: 0 8px 20px rgba(0,0,0,.3); }
@@ -113,14 +130,30 @@
   .reveal.in { opacity: 1; transform: none; }
 
   @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; padding-top: 24px; }
+    .hero { grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
+    .hero > div { min-width: 0; }
     .stage { height: 460px; max-width: 520px; margin: 0 auto; width: 100%; }
-    .stage .phone { width: 180px; } .stage .p2 { width: 200px; }
+    .stage { height: 520px; } .stage .phone { width: 160px; } .stage .p2 { width: 176px; }
     .features, .steps { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 600px) {
-    h1 { font-size: 52px; } h2 { font-size: 32px; }
-    .stage { height: 360px; } .stage .phone { width: 136px; padding: 6px; border-radius: 24px; } .stage .p2 { width: 152px; } .stage .phone img { border-radius: 19px; }
+    .links .gh:last-child { display: none; }
+    h1 { font-size: 48px; margin-top: 18px; } h2 { font-size: 30px; }
+    .appicon { width: 72px; height: 72px; border-radius: 17px; }
+    section { padding: 48px 0; }
+    .hero { padding-bottom: 32px; grid-gap: 28px; }
+    .stage { height: 0; padding-top: 96%; max-width: none; }
+    .stage .phone { width: 35%; } .stage .p2 { width: 38%; }
+    .stage .p1 { left: 0; top: 9%; } .stage .p2 { left: 31%; top: 0; } .stage .p3 { left: 65%; top: 11%; }
+    .pills li { font-size: 13px; padding: 4px 10px; }
+    .feat { padding: 16px 18px; }
+    .feat .ic { float: left; width: 36px; height: 36px; border-radius: 10px; margin: 2px 14px 0 0; }
+    .feat .ic svg { width: 19px; height: 19px; }
+    .feat h3 { font-size: 17px; margin-bottom: 2px; }
+    .feat p { overflow: hidden; }
+    .features { grid-gap: 12px; }
+    .steps li { padding: 18px 18px 18px 62px; }
+    .more { padding: 18px; font-size: 15px; }
     .themes { grid-template-columns: 1fr 1fr; grid-gap: 26px 16px; }
     .features, .steps { grid-template-columns: 1fr; }
     .btns a { display: block; text-align: center; margin-right: 0; }
@@ -137,15 +170,15 @@
 <div class="wrap">
   <header class="top">
     <a class="brand" href="#"><img src="CydiaIcon.png" alt="">Utopia</a>
-    <a class="gh" href="https://github.com/txkex/utopia-music-player"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source on GitHub</a>
+    <div class="links"><a class="gh" href="https://tyke.lol"><img class="mark" src="img/tyke-mark.png" alt="">My Website</a><a class="gh" href="https://github.com/txkex/utopia-music-player"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Source on GitHub</a></div>
   </header>
 
   <div class="hero">
     <div>
       <img class="appicon" src="CydiaIcon.png" alt="Utopia app icon">
       <h1><span>Utopia</span></h1>
-      <p class="lede">A music player for your Jellyfin server and the music on your iPod or iPhone. One library, an equalizer, synced lyrics, and themes that move.</p>
-      <ul class="pills"><li>Jailbroken iOS 12+</li><li>Free &amp; open source</li><li>MIT license</li><li>v0.3.2</li></ul>
+      <p class="lede">A music player for your iPod touch. Your library, synced lyrics, an equalizer and 28 themes, with Jellyfin support built in.</p>
+      <ul class="pills"><li>Jailbroken iOS 12+</li><li>Free &amp; open source</li><li>v0.3.2</li></ul>
       <div class="btns">
         <a class="btn-main" href="sileo://source/https://txkex.github.io/utopia-music-player/">Add to Sileo</a>
         <a class="btn-alt" href="zbra://sources/add/https://txkex.github.io/utopia-music-player/">Zebra</a>
@@ -155,12 +188,12 @@
         <code id="src">https://txkex.github.io/utopia-music-player/</code>
         <button id="copy" type="button">Copy</button>
       </div>
-      <p class="hint">Open this page on your device and tap a button, or add the source by hand. Repo not signed or <i>NO_PUBKEY</i>? <a href="#install" style="color:inherit">See the fix below.</a></p>
+      <p class="hint">Open this page on your iPod and tap a button. <a href="#install" style="color:inherit">Trouble installing?</a></p>
     </div>
     <div class="stage" aria-label="Utopia in three of its themes">
-      <div class="phone p1"><img src="img/theme-cosmic.gif?v=4" alt="Cosmic theme"></div>
-      <div class="phone p2"><img src="img/theme-blood-moon.gif?v=4" alt="Blood Moon theme"></div>
-      <div class="phone p3"><img src="img/theme-vaporwave.gif?v=4" alt="Vaporwave theme"></div>
+      <div class="phone p1"><div class="bob"><div class="ipod"><div class="scr"><video autoplay muted loop playsinline preload="auto" poster="vid/cosmic.jpg?v=5" src="vid/cosmic.mp4?v=5" aria-label="Cosmic theme"></video></div><span class="home"></span></div></div></div>
+      <div class="phone p2"><div class="bob"><div class="ipod"><div class="scr"><video autoplay muted loop playsinline preload="auto" poster="vid/blood-moon.jpg?v=5" src="vid/blood-moon.mp4?v=5" aria-label="Blood Moon theme"></video></div><span class="home"></span></div></div></div>
+      <div class="phone p3"><div class="bob"><div class="ipod"><div class="scr"><video autoplay muted loop playsinline preload="auto" poster="vid/vaporwave.jpg?v=5" src="vid/vaporwave.mp4?v=5" aria-label="Vaporwave theme"></video></div><span class="home"></span></div></div></div>
     </div>
   </div>
 </div>
@@ -169,34 +202,33 @@
   <div class="wrap">
     <p class="kicker reveal">28 themes</p>
     <h2 class="reveal">Every theme is alive.</h2>
-    <p class="sub reveal">A theme changes more than colors: the typeface, the icons, the mini player, and a background that moves. Here are six, recorded on an iPod touch.</p>
+    <p class="sub reveal">Six of them, recorded on an iPod touch.</p>
     <div class="themes">
-      <div class="theme reveal" style="--c:#fa456b"><div class="phone"><img loading="lazy" src="img/theme-utopia.gif?v=4" alt="Utopia theme, recorded on an iPod touch"></div><h3>Utopia</h3><p>Pink and violet, with a soft glow</p></div>
-      <div class="theme reveal" style="--c:#ff70cf"><div class="phone"><img loading="lazy" src="img/theme-vaporwave.gif?v=4" alt="Vaporwave theme, recorded on an iPod touch"></div><h3>Vaporwave</h3><p>A neon sunset over a rolling grid</p></div>
-      <div class="theme reveal" style="--c:#bf80ff"><div class="phone"><img loading="lazy" src="img/theme-cosmic.gif?v=4" alt="Cosmic theme, recorded on an iPod touch"></div><h3>Cosmic</h3><p>A deep-space night sky</p></div>
-      <div class="theme reveal" style="--c:#ff3b3b"><div class="phone"><img loading="lazy" src="img/theme-blood-moon.gif?v=4" alt="Blood Moon theme, recorded on an iPod touch"></div><h3>Blood Moon</h3><p>Black and blood red</p></div>
-      <div class="theme reveal" style="--c:#3aa0ff"><div class="phone"><img loading="lazy" src="img/theme-itunes.gif?v=4" alt="iTunes theme, recorded on an iPod touch"></div><h3>iTunes</h3><p>Brushed metal, glossy blue</p></div>
-      <div class="theme reveal" style="--c:#94ed4d"><div class="phone"><img loading="lazy" src="img/theme-game-boy.gif?v=4" alt="Game Boy theme, recorded on an iPod touch"></div><h3>Game Boy</h3><p>Pea-green pixels</p></div>
+      <div class="theme reveal" style="--c:#fa456b"><div class="frame"><div class="scr shot"><video autoplay muted loop playsinline preload="auto" poster="vid/utopia.jpg?v=5" src="vid/utopia.mp4?v=5" aria-label="Utopia theme, recorded on an iPod touch"></video></div></div><h3>Utopia</h3><p>Pink and violet, with a soft glow</p></div>
+      <div class="theme reveal" style="--c:#ff70cf"><div class="frame"><div class="scr shot"><video autoplay muted loop playsinline preload="auto" poster="vid/vaporwave.jpg?v=5" src="vid/vaporwave.mp4?v=5" aria-label="Vaporwave theme, recorded on an iPod touch"></video></div></div><h3>Vaporwave</h3><p>A neon sunset over a rolling grid</p></div>
+      <div class="theme reveal" style="--c:#bf80ff"><div class="frame"><div class="scr shot"><video autoplay muted loop playsinline preload="auto" poster="vid/cosmic.jpg?v=5" src="vid/cosmic.mp4?v=5" aria-label="Cosmic theme, recorded on an iPod touch"></video></div></div><h3>Cosmic</h3><p>A deep-space night sky</p></div>
+      <div class="theme reveal" style="--c:#ff3b3b"><div class="frame"><div class="scr shot"><video autoplay muted loop playsinline preload="auto" poster="vid/blood-moon.jpg?v=5" src="vid/blood-moon.mp4?v=5" aria-label="Blood Moon theme, recorded on an iPod touch"></video></div></div><h3>Blood Moon</h3><p>Black and blood red</p></div>
+      <div class="theme reveal" style="--c:#3aa0ff"><div class="frame"><div class="scr shot"><video autoplay muted loop playsinline preload="auto" poster="vid/itunes.jpg?v=5" src="vid/itunes.mp4?v=5" aria-label="iTunes theme, recorded on an iPod touch"></video></div></div><h3>iTunes</h3><p>Brushed metal, glossy blue</p></div>
+      <div class="theme reveal" style="--c:#94ed4d"><div class="frame"><div class="scr shot"><video autoplay muted loop playsinline preload="auto" poster="vid/game-boy.jpg?v=5" src="vid/game-boy.mp4?v=5" aria-label="Game Boy theme, recorded on an iPod touch"></video></div></div><h3>Game Boy</h3><p>Pea-green pixels</p></div>
     </div>
-    <p class="more reveal"><b>Plus 22 more:</b> Lo-Fi Rain, Sakura, Terminal, Aurora, Deep Sea, Frutiger Aero, Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, Zune, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome and Cassette. They're inspired by those styles, not affiliated with them. Animation turns off on its own with Reduce Motion or Low Power Mode, or with a switch in Settings.</p>
+    <p class="more reveal"><b>Plus 22 more:</b> Lo-Fi Rain, Sakura, Terminal, Aurora, Deep Sea, Frutiger Aero, Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, Zune, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome and Cassette.</p>
   </div>
 </section>
 
 <section id="features">
   <div class="wrap">
     <p class="kicker reveal">Features</p>
-    <h2 class="reveal">Built for big libraries.</h2>
-    <p class="sub reveal">Made for 20,000+ songs on an old iPod touch, and still fast.</p>
+    <h2 class="reveal">Everything you need.</h2>
+    <p class="sub reveal">Fast with 20,000+ songs, even on an old iPod touch.</p>
     <div class="features">
-      <div class="feat reveal"><div class="ic" style="--a:#7c4dff;--b:#3b82f6"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div><h3>Jellyfin + on-device</h3><p>Play your server, your iPod's own songs, or both merged into one library with duplicates hidden.</p></div>
-      <div class="feat reveal"><div class="ic" style="--a:#fa456b;--b:#f59e0b"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></div><h3>10-band equalizer</h3><p>A preamp and 13 presets, working on everything you play, streamed or local.</p></div>
-      <div class="feat reveal"><div class="ic" style="--a:#10b981;--b:#06b6d4"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M8 9h8M8 13h5"/></svg></div><h3>Synced lyrics</h3><p>Your .lrc files, Jellyfin, the song's tag, then LRCLIB. Tap a line to jump to it, and fix the timing per song.</p></div>
-      <div class="feat reveal"><div class="ic" style="--a:#f472b6;--b:#a855f7"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 12h13M3 18h8"/><circle cx="18" cy="17" r="3"/><path d="M21 17V7l-3 1"/></svg></div><h3>Playlists</h3><p>Make your own, use smart playlists, or import M3U, PLS, XSPF, WPL and iTunes playlists.</p></div>
-      <div class="feat reveal"><div class="ic" style="--a:#f59e0b;--b:#ef4444"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h3>Gapless &amp; crossfade</h3><p>Albums play without gaps, or blend songs together. Sleep timer, playback speed, and it resumes where you left off.</p></div>
-      <div class="feat reveal"><div class="ic" style="--a:#22c55e;--b:#84cc16"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Listening stats</h3><p>Your top artists, albums and songs by week, month, year or all time, plus favorites and a Home tab.</p></div>
-      <div class="feat reveal"><div class="ic" style="--a:#38bdf8;--b:#6366f1"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div><h3>Downloads</h3><p>Save Jellyfin songs to your device for offline listening, in the quality you choose.</p></div>
-      <div class="feat reveal"><div class="ic" style="--a:#e879f9;--b:#fa456b"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></div><h3>Your metadata first</h3><p>Covers and years come from your files and Jellyfin. Utopia only looks online when both are missing, and you can turn that off.</p></div>
-      <div class="feat reveal"><div class="ic" style="--a:#14b8a6;--b:#7c4dff"><svg viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></div><h3>Open source</h3><p>Objective-C, built with Theos, MIT licensed. Read it, fork it, add your own theme.</p></div>
+      <div class="feat reveal"><div class="ic" style="--a:#7c4dff;--b:#3b82f6"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></div><h3>Your iPod library</h3><p>Plays the music already on your iPod, no setup needed.</p></div>
+      <div class="feat reveal"><div class="ic" style="--a:#38bdf8;--b:#6366f1"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div><h3>Jellyfin support</h3><p>Stream from your server or download songs for offline, merged with your iPod library.</p></div>
+      <div class="feat reveal"><div class="ic" style="--a:#fa456b;--b:#f59e0b"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></div><h3>10-band equalizer</h3><p>13 presets and a preamp.</p></div>
+      <div class="feat reveal"><div class="ic" style="--a:#10b981;--b:#06b6d4"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M8 9h8M8 13h5"/></svg></div><h3>Synced lyrics</h3><p>From .lrc files, tags or LRCLIB. Tap a line to jump to it.</p></div>
+      <div class="feat reveal"><div class="ic" style="--a:#f472b6;--b:#a855f7"><svg viewBox="0 0 24 24"><path d="M3 6h13M3 12h13M3 18h8"/><circle cx="18" cy="17" r="3"/><path d="M21 17V7l-3 1"/></svg></div><h3>Playlists</h3><p>Your own, smart ones, or imported M3U, PLS and iTunes playlists.</p></div>
+      <div class="feat reveal"><div class="ic" style="--a:#f59e0b;--b:#ef4444"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h3>Gapless &amp; crossfade</h3><p>Plus a sleep timer, and it resumes where you left off.</p></div>
+      <div class="feat reveal"><div class="ic" style="--a:#22c55e;--b:#84cc16"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Listening stats</h3><p>Your top artists, albums and songs.</p></div>
+      <div class="feat reveal"><div class="ic" style="--a:#14b8a6;--b:#7c4dff"><svg viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></div><h3>Open source</h3><p>MIT licensed. Add your own theme.</p></div>
     </div>
   </div>
 </section>
@@ -206,18 +238,18 @@
     <p class="kicker reveal">Install</p>
     <h2 class="reveal">Three steps.</h2>
     <ol class="steps">
-      <li class="reveal"><b>Add the source</b>Tap <i>Add to Sileo</i> above on your device, or add <code>https://txkex.github.io/utopia-music-player/</code> in Sileo, Zebra or Cydia.</li>
-      <li class="reveal"><b>Install Utopia</b>Find Utopia in the source, under Multimedia, and install it. It shows up on your home screen.</li>
-      <li class="reveal"><b>Pick your music</b>Open Settings in the app: choose On this iPod, Jellyfin, or both, then pick a theme.</li>
+      <li class="reveal"><b>Add the source</b>On your iPod, tap <i>Add to Sileo</i>, <i>Zebra</i> or <i>Cydia</i> at the top of this page.</li>
+      <li class="reveal"><b>Install Utopia</b>It's under Multimedia.</li>
+      <li class="reveal"><b>Play</b>Your iPod's music is already there. Add a Jellyfin server in Settings if you have one.</li>
     </ol>
-    <p class="hint reveal" style="margin-top:22px"><b>Sileo says the repo isn't signed, has no public key, or can't find the package?</b> Some setups only trust repos whose key is already on the device. Install Utopia from the file once: download the <code>.deb</code> from the <a href="https://github.com/txkex/utopia-music-player/releases/latest" style="color:inherit">latest release</a> and open it in Filza (or <code>dpkg -i</code> it over SSH, then <code>uicache -a</code>). It adds the repo's <a href="utopia.asc" style="color:inherit">signing key</a>, and the source works in Sileo from then on, updates included.</p>
+    <p class="hint reveal" style="margin-top:22px"><b>Your package manager says the source isn't signed or has no public key?</b> Install the <code>.deb</code> from the <a href="https://github.com/txkex/utopia-music-player/releases/latest" style="color:inherit">latest release</a> once with Filza. It adds the repo's key, and updates work from then on.</p>
   </div>
 </section>
 
 <div class="wrap">
   <footer>
-    Utopia is free and open source under the <a href="https://github.com/txkex/utopia-music-player/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/txkex/utopia-music-player">GitHub</a> · <a href="https://github.com/txkex/utopia-music-player/issues">Report a problem</a><br>
-    Not affiliated with Jellyfin, Apple, or any brand a theme is inspired by.
+    <span class="made">Made by<a href="https://tyke.lol"><img src="img/tyke.png" alt=""></a><a href="https://tyke.lol">Tyke</a></span> · Utopia is free and open source under the <a href="https://github.com/txkex/utopia-music-player/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/txkex/utopia-music-player">GitHub</a> · <a href="https://github.com/txkex/utopia-music-player/issues">Report a problem</a><br>
+    Not affiliated with Apple, Jellyfin, or any brand a theme is inspired by.
   </footer>
 </div>
 
