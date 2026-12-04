@@ -22,29 +22,41 @@ typedef struct {
   float z1[MAXCH][EQ_BANDS], z2[MAXCH][EQ_BANDS];
 } EqCtx;
 
-// RBJ "peaking EQ" biquad, one per active band.
+// RBJ "peaking EQ" biquad per band. Every band keeps its own slot and filter state, even when it's flat (it then passes
+// audio through unchanged), so moving one slider never hands another band's state to a different filter, which clicked.
 static void Rebuild(EqCtx *c) {
-  c->ver = gVer; c->nActive = 0;
-  c->preLin = powf(10.f, gPre / 20.f);
+  c->ver = gVer; __sync_synchronize(); // read the version before the gains, so a change made meanwhile triggers another rebuild
+  c->nActive = 0;
+  float top = 0; // the biggest boost, taken back off the preamp so boosted songs don't clip
   for (int i = 0; i < EQ_BANDS; i++) {
     float g = gGain[i];
-    if (fabsf(g) < 0.05f || kFreq[i] >= c->sr * 0.45) continue;
+    bool live = fabsf(g) >= 0.05f && kFreq[i] < c->sr * 0.45;
+    if (live && g > top) top = g;
+    if (live) c->nActive = i + 1;
+    if (!live) { c->b0[i] = 1; c->b1[i] = c->b2[i] = c->a1[i] = c->a2[i] = 0; continue; }
     double A = pow(10.0, g / 40.0), w = 2 * M_PI * kFreq[i] / c->sr, al = sin(w) / (2 * kQ), cw = cos(w);
     double a0 = 1 + al / A;
-    int n = c->nActive++;
-    c->b0[n] = (float)((1 + al * A) / a0); c->b1[n] = (float)(-2 * cw / a0); c->b2[n] = (float)((1 - al * A) / a0);
-    c->a1[n] = (float)(-2 * cw / a0); c->a2[n] = (float)((1 - al / A) / a0);
+    c->b0[i] = (float)((1 + al * A) / a0); c->b1[i] = (float)(-2 * cw / a0); c->b2[i] = (float)((1 - al * A) / a0);
+    c->a1[i] = (float)(-2 * cw / a0); c->a2[i] = (float)((1 - al / A) / a0);
   }
+  c->preLin = powf(10.f, (gPre - top) / 20.f);
 }
 
-static inline float Clip(float x) { return x > 1.f ? 1.f : (x < -1.f ? -1.f : x); }
+// Soft limiter: untouched below 0.9, then eases toward 1 instead of clipping flat, so a loud peak sounds rounded, not cracked.
+static inline float Clip(float x) {
+  float a = fabsf(x);
+  if (a <= 0.9f) return x;
+  float y = 0.9f + 0.1f * tanhf((a - 0.9f) * 10.f);
+  return x < 0 ? -y : y;
+}
 
 static inline float Filter(EqCtx *c, UInt32 chn, float x) {
   x *= c->preLin;
+  float *z1 = c->z1[chn], *z2 = c->z2[chn];
   for (int j = 0; j < c->nActive; j++) {
-    float y = c->b0[j] * x + c->z1[chn][j];
-    c->z1[chn][j] = c->b1[j] * x - c->a1[j] * y + c->z2[chn][j];
-    c->z2[chn][j] = c->b2[j] * x - c->a2[j] * y;
+    float y = c->b0[j] * x + z1[j];
+    z1[j] = c->b1[j] * x - c->a1[j] * y + z2[j];
+    z2[j] = c->b2[j] * x - c->a2[j] * y;
     x = y;
   }
   return x;
@@ -82,10 +94,10 @@ static void TapProcess(MTAudioProcessingTapRef tap, CMItemCount n, MTAudioProces
         for (CMItemCount i = 0; i < frames; i++) p[i * stride] = Clip(Filter(c, chn, p[i * stride]));
       } else if (c->bits == 16) {
         SInt16 *p = (SInt16 *)buf->mData + k;
-        for (CMItemCount i = 0; i < frames; i++) p[i * stride] = (SInt16)(Clip(Filter(c, chn, p[i * stride] / 32768.f)) * 32767.f);
+        for (CMItemCount i = 0; i < frames; i++) p[i * stride] = (SInt16)lrintf(Clip(Filter(c, chn, p[i * stride] / 32768.f)) * 32767.f);
       } else {
         SInt32 *p = (SInt32 *)buf->mData + k;
-        for (CMItemCount i = 0; i < frames; i++) p[i * stride] = (SInt32)(Clip(Filter(c, chn, p[i * stride] / 2147483648.f)) * 2147483520.f);
+        for (CMItemCount i = 0; i < frames; i++) p[i * stride] = (SInt32)lrintf(Clip(Filter(c, chn, p[i * stride] / 2147483648.f)) * 2147483520.f);
       }
     }
   }
@@ -132,7 +144,8 @@ static const float kPresets[13][EQ_BANDS] = {
 }
 - (void)push { // copy to the globals the audio thread reads, and ask it to rebuild
   for (int i = 0; i < EQ_BANDS; i++) gGain[i] = _g[i];
-  gPre = _preamp; gOn = _enabled ? 1 : 0; gVer++; _version = gVer;
+  gPre = _preamp; gOn = _enabled ? 1 : 0;
+  __sync_synchronize(); gVer++; _version = gVer; // publish the new values before the version the audio thread checks
 }
 - (void)save {
   NSUserDefaults *d = [NSUserDefaults standardUserDefaults];

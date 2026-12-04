@@ -242,7 +242,9 @@ static NSString *DbText(float v) { return [NSString stringWithFormat:@"%+.1f dB"
   float v = roundf(s.value * 2) / 2; // half-dB steps
   UILabel *d = (UILabel *)[s.superview viewWithTag:77]; d.text = DbText(v);
   if (s.tag == 100) { [Eq shared].preamp = v; return; }
+  if (v == [[Eq shared] gain:(int)s.tag]) return; // same half-dB step: nothing changed
   [[Eq shared] setGain:v band:(int)s.tag];
+  if (![Eq shared].enabled) { [Eq shared].enabled = YES; [self.tableView reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:0 inSection:0]] withRowAnimation:UITableViewRowAnimationNone]; } // moving a band turns the EQ on, like picking a preset does
   UITableViewCell *pc = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:1 inSection:0]];
   pc.detailTextLabel.text = @"Custom";
 }
