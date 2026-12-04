@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3
+
+- **Smoother animated backgrounds:** everything that looks like it should move now moves. Reworked motion for Frutiger Aero (soap bubbles rising), SoundCloud (a waveform that bounces to a beat), Terminal (code streaming down the whole screen), Y2K Chrome (flowing metal, running light, glints), Lo-Fi Rain (two layers of slanted rain, drops running down the glass), Cassette (turning tape reels), Sakura (petals blowing across and tumbling) and Deep Sea (swaying rays, rippling surface light, rising bubbles).
+- **Equalizer:** cleaner sound when boosting, no glitch when a band crosses 0 dB, and moving a slider turns the EQ on.
+
 ## 0.3.2
 
 - **Signed repo:** the Utopia repo is now signed, and Utopia installs the repo's key. Package managers on newer apt that refused the repo as unsigned now accept it once Utopia is installed, so updates come through Sileo, Zebra or Cydia.
