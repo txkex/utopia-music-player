@@ -39,6 +39,8 @@ size() { wc -c < "$1" | tr -d ' '; }
 rm -f InRelease Release.gpg
 command -v gpg >/dev/null || { echo "Missing gpg"; exit 1; }
 if [ -n "$REPO_GPG_KEY" ]; then
+  case "$REPO_GPG_KEY" in *"BEGIN PGP PRIVATE KEY BLOCK"*) ;; *)
+    echo "REPO_GPG_KEY doesn't hold the private key: paste the whole of PRIVATE-utopia-repo-key.asc, from -----BEGIN to END-----."; exit 1;; esac
   export GNUPGHOME="$(mktemp -d)"; chmod 700 "$GNUPGHOME"
   printf '%s
 ' "$REPO_GPG_KEY" | gpg --batch --quiet --import
