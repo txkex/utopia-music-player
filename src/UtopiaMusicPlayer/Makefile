@@ -7,7 +7,7 @@ include $(THEOS)/makefiles/common.mk
 APPLICATION_NAME = UtopiaMusicPlayer
 UtopiaMusicPlayer_FILES = main.m Player.m Jellyfin.m Library.m UI.m Settings.m Stats.m Equalizer.m Lyrics.m Playlists.m Downloads.m ThemeFX.m PlaylistFiles.m OnlineInfo.m
 UtopiaMusicPlayer_FRAMEWORKS = UIKit Foundation CoreFoundation CoreGraphics QuartzCore ImageIO AVFoundation MediaPlayer CoreMedia AudioToolbox MediaToolbox
-UtopiaMusicPlayer_CFLAGS = -fobjc-arc -fno-autolink
+UtopiaMusicPlayer_CFLAGS = -fobjc-arc -fno-autolink -Wno-error   # newer Xcode compilers turn some warnings into errors; keep them as warnings
 UtopiaMusicPlayer_CODESIGN_FLAGS = -Sentitlements.plist
 
 include $(THEOS_MAKE_PATH)/application.mk

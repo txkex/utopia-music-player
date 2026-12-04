@@ -191,7 +191,7 @@ static UIImage *Glyph(int k, CGFloat s) {
   if (pixel) { // snap each dot on or off, then enlarge with hard edges
     size_t n = (size_t)s; uint8_t *buf = calloc(n * n * 4, 1);
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-    CGContextRef bc = CGBitmapContextCreate(buf, n, n, 8, n * 4, cs, kCGImageAlphaPremultipliedLast);
+    CGContextRef bc = CGBitmapContextCreate(buf, n, n, 8, n * 4, cs, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
     CGContextDrawImage(bc, CGRectMake(0, 0, n, n), i.CGImage);
     for (size_t j = 0; j < n * n; j++) { uint8_t a = buf[j * 4 + 3] >= 110 ? 255 : 0; buf[j * 4] = buf[j * 4 + 1] = buf[j * 4 + 2] = 0; buf[j * 4 + 3] = a; }
     CGImageRef snapped = CGBitmapContextCreateImage(bc);
