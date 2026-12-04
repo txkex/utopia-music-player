@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.4
+
+- **Downloads tab:** Downloads is in the tab bar now, with Songs, Albums and Artists views. Songs still downloading or failed are at the bottom. Listening Stats and Settings open from the buttons at the top of Home.
+- **Tidier Settings:** grouped into Playback, Appearance, Library, Jellyfin, Last.fm, Storage, Listening and About.
+- **Last.fm:** sign in from Settings to scrobble and show what's playing on your profile. Listening offline is sent later.
+- **Search:** recent searches are now the songs, albums and artists you opened, with their pictures.
+- **Listening Stats:** pictures for every artist, album and song; tap an artist or album to open it.
+- **Pixel icons:** Windows 95, Winamp, Game Boy, Commodore 64 and Terminal get hand-drawn pixel-art icons.
+- **Now Playing background:** choose the blurred album art or the theme's background (Settings > Appearance).
+- **Fixes:** seeking lands exactly where you drag, and a song whose clock runs past its length moves on. Section headers are see-through. Lo-Fi Rain is blue, without the drops.
+
 ## 0.3.3
 
 - **Smoother animated backgrounds:** everything that looks like it should move now moves. Reworked motion for Frutiger Aero (soap bubbles rising), SoundCloud (a waveform that bounces to a beat), Terminal (code streaming down the whole screen), Y2K Chrome (flowing metal, running light, glints), Lo-Fi Rain (two layers of slanted rain, drops running down the glass), Cassette (turning tape reels), Sakura (petals blowing across and tumbling) and Deep Sea (swaying rays, rippling surface light, rising bubbles).
