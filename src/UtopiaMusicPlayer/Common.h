@@ -316,22 +316,6 @@ NSArray<NSString *> *QualityNames(void);        // @"Original", @"320 kbps", @"2
 - (NSTimeInterval)lastPlayed:(NSString *)uid;                       // seconds since 1970, 0 = never
 @end
 
-#pragma mark - Last.fm
-
-extern NSString *const LastFMChangedNotification;   // signed in or out, or the queue of scrobbles changed
-@interface LastFM : NSObject
-+ (instancetype)shared;
-@property (nonatomic, readonly) BOOL available;     // this build has a Last.fm API key
-@property (nonatomic, readonly) BOOL signedIn;
-@property (nonatomic, readonly) NSString *userName;
-@property (nonatomic, readonly) NSUInteger pending; // scrobbles waiting to be sent
-- (void)signInUser:(NSString *)u password:(NSString *)p done:(void (^)(NSString *err))done;   // main
-- (void)signOut;
-- (void)nowPlaying:(Track *)t;                       // Stats calls these
-- (void)scrobble:(Track *)t startedAt:(NSTimeInterval)when;
-- (void)send;                                        // sends what's waiting (also done when the app becomes active)
-@end
-
 #pragma mark - Screens implemented in Settings.m / Stats.m
 
 @interface SettingsVC : UITableViewController @end

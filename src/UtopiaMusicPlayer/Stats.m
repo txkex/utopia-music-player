@@ -21,7 +21,7 @@ static NSDateFormatter *DayFmt(void) {
   NSMutableDictionary<NSString *, NSArray *> *_meta;                                // uid -> [title, artist, album]
   NSMutableDictionary<NSString *, NSNumber *> *_last;                               // uid -> when it last started playing
   NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, NSMutableArray *> *> *_days;
-  NSString *_cur; double _listened; BOOL _counted, _scrobbled, _dirty; NSTimeInterval _lastTick, _lastFlush, _startedAt;
+  NSString *_cur; double _listened; BOOL _counted, _dirty; NSTimeInterval _lastTick, _lastFlush;
 }
 + (instancetype)shared {
   static Stats *s; static dispatch_once_t t;
@@ -60,8 +60,7 @@ static NSDateFormatter *DayFmt(void) {
 
 - (void)trackStarted:(Track *)t {
   if (!t.uid) { _cur = nil; return; }
-  _cur = t.uid; _listened = 0; _counted = NO; _scrobbled = NO; _lastTick = 0; _startedAt = [NSDate date].timeIntervalSince1970;
-  [[LastFM shared] nowPlaying:t];
+  _cur = t.uid; _listened = 0; _counted = NO; _lastTick = 0;
   _meta[t.uid] = @[t.title ?: @"", t.artist ?: @"", t.album ?: @""];
   _last[t.uid] = @([NSDate date].timeIntervalSince1970); _dirty = YES;
 }
@@ -92,8 +91,6 @@ static NSDateFormatter *DayFmt(void) {
   e[0] = @([e[0] doubleValue] + dt); _listened += dt;
   double need = (t.duration > 0 && t.duration < 60) ? t.duration * .5 : 30;
   if (!_counted && _listened >= need) { _counted = YES; e[1] = @([e[1] integerValue] + 1); }
-  // Last.fm's rule: songs over 30 seconds, once you've heard half of it or 4 minutes.
-  if (!_scrobbled && t.duration > 30 && _listened >= MIN(240, t.duration / 2)) { _scrobbled = YES; [[LastFM shared] scrobble:t startedAt:_startedAt]; }
   _dirty = YES;
   if (now - _lastFlush > 30) [self flush];
 }
