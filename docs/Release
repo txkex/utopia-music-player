@@ -1,0 +1,17 @@
+Origin: Utopia
+Label: Utopia
+Suite: stable
+Version: 1.0
+Codename: ios
+Architectures: iphoneos-arm
+Components: main
+Description: Utopia music player for jailbroken iOS 12+
+Date: Fri, 04 Dec 2026 03:18:23 UTC
+MD5Sum:
+ 3ef58344fe4ec188bbfcef77f7aff460 768 Packages
+ 6a568b5ebd97188df20830d583e73080 504 Packages.gz
+ 92ed25564af39c1e731af94373ed8b6d 561 Packages.bz2
+SHA256:
+ 2d805a1a3107f3a570ff3bee92cae48e98808dc83a3f0f880067347cb23ae0db 768 Packages
+ df00f742f67e971cf42919aae9e65d4588eecc538100eb2189133da1924c0ba0 504 Packages.gz
+ 4bc95186bfb4fe3d9d91ff74ff2944cb93f330b28e3bd7127627ba7152b1db70 561 Packages.bz2
