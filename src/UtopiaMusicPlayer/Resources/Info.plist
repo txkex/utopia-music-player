@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>UtopiaMusicPlayer</string>
+<key>CFBundleIdentifier</key><string>com.yourname.utopiamusicplayer</string>
+<key>CFBundleName</key><string>Utopia</string>
+<key>CFBundleDisplayName</key><string>Utopia</string>
+<key>CFBundleVersion</key><string>0.3.0</string>
+<key>CFBundleShortVersionString</key><string>0.3.0</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>LSRequiresIPhoneOS</key><true/>
+<key>MinimumOSVersion</key><string>12.0</string>
+<key>UIDeviceFamily</key><array><integer>1</integer></array>
+<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+<key>UIBackgroundModes</key><array><string>audio</string></array>
+<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
+<key>NSAppleMusicUsageDescription</key><string>Play the music on this device.</string>
+<key>CFBundleIconFiles</key><array><string>AppIcon60x60@2x.png</string><string>AppIcon60x60@3x.png</string></array>
+<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array><key>UIPrerenderedIcon</key><false/></dict></dict>
+<key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>Playlist</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>public.m3u-playlist</string><string>com.utopia.m3u8-playlist</string><string>com.utopia.pls-playlist</string><string>com.utopia.xspf-playlist</string><string>com.utopia.wpl-playlist</string><string>public.xml</string></array></dict><dict><key>CFBundleTypeName</key><string>Lyrics</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.utopia.lrc-lyrics</string></array></dict></array>
+<key>UTImportedTypeDeclarations</key><array><dict><key>UTTypeIdentifier</key><string>com.utopia.m3u8-playlist</string><key>UTTypeDescription</key><string>M3U8 Playlist</string><key>UTTypeConformsTo</key><array><string>public.text</string><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>m3u8</string></array></dict></dict><dict><key>UTTypeIdentifier</key><string>com.utopia.pls-playlist</string><key>UTTypeDescription</key><string>PLS Playlist</string><key>UTTypeConformsTo</key><array><string>public.text</string><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>pls</string></array></dict></dict><dict><key>UTTypeIdentifier</key><string>com.utopia.xspf-playlist</string><key>UTTypeDescription</key><string>XSPF Playlist</string><key>UTTypeConformsTo</key><array><string>public.xml</string><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>xspf</string></array></dict></dict><dict><key>UTTypeIdentifier</key><string>com.utopia.wpl-playlist</string><key>UTTypeDescription</key><string>Windows Media Playlist</string><key>UTTypeConformsTo</key><array><string>public.xml</string><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>wpl</string><string>asx</string></array></dict></dict><dict><key>UTTypeIdentifier</key><string>com.utopia.lrc-lyrics</string><key>UTTypeDescription</key><string>LRC Lyrics</string><key>UTTypeConformsTo</key><array><string>public.text</string><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>lrc</string></array></dict></dict></array>
+<key>LSSupportsOpeningDocumentsInPlace</key><false/>
+</dict></plist>

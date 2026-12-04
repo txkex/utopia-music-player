@@ -1,0 +1,8 @@
+#!/bin/sh
+# Make SpringBoard re-read the app's name and icon (it caches them until uicache runs).
+for app in /Applications/UtopiaMusicPlayer.app /var/jb/Applications/UtopiaMusicPlayer.app; do
+  if [ -d "$app" ]; then
+    if command -v uicache >/dev/null 2>&1; then uicache -p "$app" 2>/dev/null || uicache 2>/dev/null; fi
+  fi
+done
+exit 0

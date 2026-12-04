@@ -1,0 +1,8 @@
+# Theos build output (the repo's own .debs live in docs/debs and are kept)
+.theos/
+packages/
+obj/
+*.o
+__pycache__/
+.DS_Store
+Thumbs.db

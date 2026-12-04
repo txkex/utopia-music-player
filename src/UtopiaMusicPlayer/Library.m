@@ -1,0 +1,395 @@
+#import "Common.h"
+#import <ImageIO/ImageIO.h>
+
+NSString *const LibraryChangedNotification = @"LibraryChanged";
+NSString *const LibrarySyncNotification = @"LibrarySync";
+static NSString *const kLastSyncKey = @"jf_lastSync";
+
+NSString *FormatCount(NSInteger n) { return [NSNumberFormatter localizedStringFromNumber:@(n) numberStyle:NSNumberFormatterDecimalStyle]; }
+NSString *FormatDuration(double s) {
+  long t = (long)(s + .5), h = t / 3600, m = (t % 3600) / 60;
+  if (h >= 48) return [NSString stringWithFormat:@"%ldd %ldh", h / 24, h % 24];
+  if (h) return [NSString stringWithFormat:@"%ldh %ldm", h, m];
+  if (m) return [NSString stringWithFormat:@"%ld min", m];
+  return [NSString stringWithFormat:@"%lds", t];
+}
+
+@implementation Track @end
+@implementation Album @end
+@implementation Artist @end
+
+#pragma mark - Artwork
+
+// Jellyfin covers are saved on disk (Caches/Art) in two sizes, so grids open instantly, work offline, and every row of an album shares one file.
+static NSString *ArtDir(void) {
+  static NSString *d; static dispatch_once_t t;
+  dispatch_once(&t, ^{
+    d = [[NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"Art"] copy];
+    [[NSFileManager defaultManager] createDirectoryAtPath:d withIntermediateDirectories:YES attributes:nil error:nil];
+  });
+  return d;
+}
+static NSString *ArtPath(NSString *artId, BOOL big) {
+  return [ArtDir() stringByAppendingPathComponent:[NSString stringWithFormat:@"%@_%@.jpg", [artId stringByReplacingOccurrencesOfString:@"/" withString:@"_"], big ? @"l" : @"s"]];
+}
+// Decodes a saved cover straight to the size needed (px = pixels), without inflating the whole picture.
+static UIImage *Thumb(NSString *path, CGFloat px) {
+  CGImageSourceRef src = CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:path], NULL);
+  if (!src) return nil;
+  NSDictionary *o = @{(id)kCGImageSourceCreateThumbnailFromImageAlways: @YES, (id)kCGImageSourceCreateThumbnailWithTransform: @YES,
+                      (id)kCGImageSourceShouldCacheImmediately: @YES, (id)kCGImageSourceThumbnailMaxPixelSize: @(px)};
+  CGImageRef cg = CGImageSourceCreateThumbnailAtIndex(src, 0, (__bridge CFDictionaryRef)o);
+  CFRelease(src);
+  if (!cg) return nil;
+  UIImage *i = [UIImage imageWithCGImage:cg scale:UIScreen.mainScreen.scale orientation:UIImageOrientationUp];
+  CGImageRelease(cg);
+  return i;
+}
+static NSMutableDictionary<NSString *, NSMutableArray *> *InFlight(void) {
+  static NSMutableDictionary *m; static dispatch_once_t t;
+  dispatch_once(&t, ^{ m = [NSMutableDictionary dictionary]; });
+  return m;
+}
+
+@implementation Art
++ (NSCache *)cache { static NSCache *c; static dispatch_once_t t; dispatch_once(&t, ^{ c = [NSCache new]; c.countLimit = 160; }); return c; }
++ (UIImage *)placeholder {
+  static UIImage *p; static dispatch_once_t t;
+  dispatch_once(&t, ^{
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(200, 200), YES, 0);
+    [[UIColor colorWithWhite:.16 alpha:1] setFill]; UIRectFill(CGRectMake(0, 0, 200, 200));
+    NSDictionary *a = @{NSFontAttributeName: [UIFont systemFontOfSize:90], NSForegroundColorAttributeName: [UIColor colorWithWhite:.4 alpha:1]};
+    NSString *n = @"\u266A"; CGSize s = [n sizeWithAttributes:a];
+    [n drawAtPoint:CGPointMake((200 - s.width) / 2, (200 - s.height) / 2) withAttributes:a];
+    p = UIGraphicsGetImageFromCurrentImageContext(); UIGraphicsEndImageContext();
+  });
+  return p;
+}
+
+// Downloads url to path. Several callers asking for the same file share one request.
++ (void)fetch:(NSURL *)u to:(NSString *)path then:(void (^)(void))then {
+  NSMutableDictionary *m = InFlight();
+  @synchronized (m) {
+    NSMutableArray *w = m[path];
+    if (w) { [w addObject:[then copy]]; return; }
+    m[path] = [NSMutableArray arrayWithObject:[then copy]];
+  }
+  [[[NSURLSession sharedSession] dataTaskWithURL:u completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+    NSInteger code = [r isKindOfClass:NSHTTPURLResponse.class] ? [(NSHTTPURLResponse *)r statusCode] : 0;
+    if (d.length && code / 100 == 2 && [r.MIMEType hasPrefix:@"image/"]) [d writeToFile:path atomically:YES];
+    NSArray *ws; @synchronized (m) { ws = m[path]; [m removeObjectForKey:path]; }
+    for (void (^w)(void) in ws) w();
+  }] resume];
+}
+
++ (void)jellyfinArt:(Track *)t px:(CGFloat)px done:(void (^)(UIImage *))fin {
+  BOOL big = px > 300; NSString *aid = t.artId, *want = ArtPath(aid, big), *other = ArtPath(aid, !big);
+  NSURL *base = t.artURL;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if ([fm fileExistsAtPath:want]) { UIImage *i = Thumb(want, px); if (i) { fin(i); return; } }
+    if (!base) { fin([fm fileExistsAtPath:other] ? Thumb(other, px) : nil); return; } // signed out: use whichever size was saved
+    NSURL *u = [NSURL URLWithString:[base.absoluteString stringByAppendingFormat:@"&maxHeight=%d", big ? 600 : 300]];
+    [self fetch:u to:want then:^{
+      UIImage *i = [fm fileExistsAtPath:want] ? Thumb(want, px) : nil;
+      if (!i && [fm fileExistsAtPath:other]) i = Thumb(other, px); // offline: any saved size beats a placeholder
+      fin(i);
+    }];
+  });
+}
+
++ (void)image:(Track *)t size:(CGFloat)pt done:(void (^)(UIImage *))done {
+  NSString *k = [NSString stringWithFormat:@"%@|%d", t.key, (int)pt];
+  UIImage *hit = [[self cache] objectForKey:k];
+  if (hit) { done(hit); return; }
+  void (^give)(UIImage *) = ^(UIImage *i) {
+    if (i) [[self cache] setObject:i forKey:k];
+    dispatch_async(dispatch_get_main_queue(), ^{ done(i); });
+  };
+  // The song file's own cover or Jellyfin's always wins; only when there is none is it looked up online.
+  void (^fin)(UIImage *) = ^(UIImage *i) {
+    if (i || ![OnlineInfo enabled]) { give(i); return; }
+    dispatch_async(dispatch_get_main_queue(), ^{ [[OnlineInfo shared] coverFor:t px:pt * UIScreen.mainScreen.scale done:give]; });
+  };
+  if (t.artwork) {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ fin([t.artwork imageWithSize:CGSizeMake(pt, pt)]); });
+  } else if (t.artId.length) {
+    [self jellyfinArt:t px:pt * UIScreen.mainScreen.scale done:fin];
+  } else if (t.artURL) {
+    NSURL *u = [NSURL URLWithString:[t.artURL.absoluteString stringByAppendingFormat:@"&maxHeight=%d", (int)(pt * 2)]];
+    [[[NSURLSession sharedSession] dataTaskWithURL:u completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) { fin(d ? [UIImage imageWithData:d] : nil); }] resume];
+  } else fin(nil);
+}
+
+// Forgets every saved cover except the ones that belong to downloaded songs (those have to keep working offline).
++ (void)clearCache {
+  [[self cache] removeAllObjects];
+  NSMutableSet *keep = [NSMutableSet set];
+  for (Track *t in [Downloads shared].tracks) {
+    if (!t.artId.length) continue;
+    [keep addObject:ArtPath(t.artId, NO).lastPathComponent]; [keep addObject:ArtPath(t.artId, YES).lastPathComponent];
+  }
+  NSFileManager *fm = [NSFileManager defaultManager];
+  for (NSString *f in [fm contentsOfDirectoryAtPath:ArtDir() error:nil] ?: @[]) if (![keep containsObject:f]) [fm removeItemAtPath:[ArtDir() stringByAppendingPathComponent:f] error:nil];
+}
+@end
+
+#pragma mark - Library
+
+typedef void (^JFDone)(NSArray<Track *> *tracks, NSString *err);
+
+static NSArray *SortTracks(NSArray<Track *> *a) {
+  return [a sortedArrayUsingComparator:^NSComparisonResult(Track *x, Track *y) {
+    if (x.disc != y.disc) return x.disc < y.disc ? NSOrderedAscending : NSOrderedDescending;
+    if (x.number != y.number) return x.number < y.number ? NSOrderedAscending : NSOrderedDescending;
+    return [x.title localizedCaseInsensitiveCompare:y.title];
+  }];
+}
+static NSString *Fold(NSString *s) { return [s stringByFoldingWithOptions:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch locale:nil]; }
+static NSString *Sig(Track *t) { return Fold([NSString stringWithFormat:@"%@|%@|%@", t.title, t.artist, t.album]); }
+
+@implementation Library {
+  NSInteger _gen; NSArray *_songs, *_albums, *_artists; NSString *_status, *_note; // _gen: only the newest reload may publish results
+  NSDictionary<NSString *, Track *> *_byId;
+  // What the last load produced, kept so a settings change (sort, duplicates...) re-publishes instantly instead of re-reading everything.
+  NSArray<Track *> *_localTracks, *_jfTracks; NSDictionary<NSString *, NSString *> *_jfKeys; NSString *_jfOwner; // _jfKeys: each Jellyfin song's own album key
+  BOOL _localLoaded, _jfLoaded, _launchChecked, _syncing;
+  NSString *_syncText, *_syncError; NSTimeInterval _lastSync;
+  NSMutableArray<JFDone> *_waiters; // reloads waiting for a first-ever sync (nothing saved yet)
+}
++ (instancetype)shared {
+  static Library *s; static dispatch_once_t t;
+  dispatch_once(&t, ^{
+    s = [Library new];
+    s->_songs = @[]; s->_albums = @[]; s->_artists = @[]; s->_byId = @{}; s->_waiters = [NSMutableArray array];
+    s->_lastSync = [[NSUserDefaults standardUserDefaults] doubleForKey:kLastSyncKey];
+    [[NSNotificationCenter defaultCenter] addObserver:s selector:@selector(settingChanged:) name:SettingsChangedNotification object:nil];
+  });
+  return s;
+}
+- (void)settingChanged:(NSNotification *)n {
+  NSString *k = n.userInfo[@"key"];
+  if ([@[@"source", @"dupeMode", @"albumSort"] containsObject:k]) [self reload];
+}
+- (Track *)trackForUID:(NSString *)uid {
+  if (!uid) return nil;
+  return _byId[uid] ?: [[Downloads shared] trackForUID:uid]; // a downloaded song still resolves (playlists) when the library list doesn't have it
+}
+- (BOOL)syncing { return _syncing; }
+- (NSTimeInterval)lastSync { return _lastSync; }
+- (NSString *)note {
+  if (_syncing && _syncText) return _syncText;
+  if (_note) return _note;
+  if (_syncError && _jfLoaded && [Jellyfin shared].loggedIn && [Settings intFor:@"source"] != 0)
+    return [NSString stringWithFormat:@"Couldn't sync with Jellyfin (%@). Showing the saved list.", _syncError];
+  return nil;
+}
+- (void)setLoading:(NSString *)text {
+  _status = text;
+  if (!_songs.count) [[NSNotificationCenter defaultCenter] postNotificationName:LibraryChangedNotification object:nil]; // only while there's nothing to show yet
+}
+- (void)postSync { [[NSNotificationCenter defaultCenter] postNotificationName:LibrarySyncNotification object:nil]; }
+
+// Reads the on-device music library. done runs on main.
+- (void)loadLocal:(void (^)(NSArray<Track *> *tracks, NSString *err))done {
+  [MPMediaLibrary requestAuthorization:^(MPMediaLibraryAuthorizationStatus s) {
+    if (s != MPMediaLibraryAuthorizationStatusAuthorized) { dispatch_async(dispatch_get_main_queue(), ^{ done(nil, @"Allow Music access in Settings."); }); return; }
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+      NSMutableArray *a = [NSMutableArray array];
+      for (MPMediaItem *m in [MPMediaQuery songsQuery].items) {
+        if (!m.assetURL) continue; // cloud-only or protected items can't be played here
+        Track *t = [Track new];
+        t.title = m.title ?: @"Unknown"; t.artist = m.artist ?: @"Unknown Artist"; t.album = m.albumTitle ?: @"Unknown Album";
+        t.albumArtist = m.albumArtist ?: t.artist; t.disc = m.discNumber; t.number = m.albumTrackNumber;
+        t.duration = m.playbackDuration; t.url = m.assetURL; t.artwork = m.artwork;
+        t.persistentID = m.persistentID; t.uid = [NSString stringWithFormat:@"lo:%llu", m.persistentID];
+        t.added = m.dateAdded.timeIntervalSince1970;
+        NSDate *rel = [m valueForProperty:MPMediaItemPropertyReleaseDate];
+        if ([rel isKindOfClass:NSDate.class]) t.year = [[NSCalendar currentCalendar] component:NSCalendarUnitYear fromDate:rel];
+        t.key = [NSString stringWithFormat:@"%@|%@", t.album, t.albumArtist];
+        t.quality = m.assetURL.pathExtension.length ? m.assetURL.pathExtension.uppercaseString : nil; // MP3, M4A, WAV, AIFF...
+        [a addObject:t];
+      }
+      dispatch_async(dispatch_get_main_queue(), ^{ done(a, nil); });
+    });
+  }];
+}
+
+#pragma mark Loading + syncing
+
+- (void)reload { [self reloadForce:NO]; }
+- (void)syncNow { [self reloadForce:YES]; }
+
+// force: re-scan this device and refresh the Jellyfin list from the server. Otherwise the saved list is used, and the server is only
+// asked when there is no saved list yet or (once per launch) when "Sync on launch" is on.
+- (void)reloadForce:(BOOL)force {
+  NSInteger gen = ++_gen, src = [Settings intFor:@"source"];
+  BOOL wantLocal = src != 1, wantJF = src != 0;
+  _note = nil;
+  if (wantJF && ![Jellyfin shared].loggedIn) {
+    if (!wantLocal) { [self applyLocal:nil jellyfin:nil combined:NO err:@"Open Settings and sign in to Jellyfin." gen:gen]; return; }
+    wantJF = NO; _note = @"Jellyfin isn't signed in, so only on-device music is shown.";
+  }
+  BOOL combined = wantLocal && wantJF;
+  __block NSArray *loc = @[], *jf = @[]; __block NSString *err = nil; __block int pending = (wantLocal ? 1 : 0) + (wantJF ? 1 : 0);
+  void (^finish)(void) = ^{
+    if (--pending > 0 || gen != self->_gen) return;
+    [self applyLocal:loc jellyfin:jf combined:combined err:err gen:gen];
+  };
+  if (wantLocal) {
+    if (_localLoaded && !force) { loc = _localTracks ?: @[]; finish(); }
+    else [self loadLocal:^(NSArray<Track *> *t, NSString *e) {
+      if (e) err = e; else { self->_localTracks = t; self->_localLoaded = YES; }
+      loc = t ?: @[]; finish();
+    }];
+  }
+  if (wantJF) {
+    [self loadJellyfin:force done:^(NSArray<Track *> *t, NSString *e) {
+      if (e) { err = e; if (wantLocal) self->_note = [NSString stringWithFormat:@"Jellyfin: %@", e]; }
+      jf = t ?: @[]; finish();
+    }];
+  }
+}
+
+- (void)setJF:(NSArray<Track *> *)t {
+  _jfTracks = t; _jfLoaded = YES;
+  Jellyfin *jf = [Jellyfin shared]; _jfOwner = [NSString stringWithFormat:@"%@|%@", jf.server, jf.userName];
+  NSMutableDictionary *k = [NSMutableDictionary dictionaryWithCapacity:t.count];
+  for (Track *x in t) if (x.uid && x.key) k[x.uid] = x.key;
+  _jfKeys = k;
+}
+
+- (void)loadJellyfin:(BOOL)force done:(JFDone)done {
+  if (_jfLoaded) { // already in memory
+    done(_jfTracks, nil);
+    if (force) [self runSync:nil];
+    return;
+  }
+  BOOL sync = force || (!_launchChecked && [Settings boolFor:@"syncOnLaunch"]);
+  _launchChecked = YES;
+  [[Jellyfin shared] loadCachedTracks:^(NSArray<Track *> *cached) {
+    if (self->_jfLoaded) { done(self->_jfTracks, nil); if (sync) [self runSync:nil]; return; } // a sync finished while this was reading
+    if (cached.count) {
+      [self setJF:cached]; done(cached, nil);          // the app opens instantly from the saved list...
+      if (sync) [self runSync:nil];                    // ...and refreshes from the server in the background
+    } else [self runSync:done];                        // nothing saved yet: the first load has to wait for the server
+  }];
+}
+
+// Downloads the whole Jellyfin list. Waiters (reloads with nothing to show yet) get the result; otherwise the library is just re-published.
+- (void)runSync:(JFDone)done {
+  if (done) [_waiters addObject:[done copy]];
+  if (_syncing) return;
+  Jellyfin *jf = [Jellyfin shared];
+  if (!jf.loggedIn) {
+    NSArray *w = [_waiters copy]; [_waiters removeAllObjects];
+    for (JFDone b in w) b(nil, @"Not signed in to Jellyfin.");
+    return;
+  }
+  _syncing = YES; _syncText = @"Syncing Jellyfin\u2026"; [self postSync];
+  [jf fetchProgress:^BOOL(NSInteger loaded, NSInteger total) {
+    NSString *n = total > loaded ? [NSString stringWithFormat:@"%@ of %@ songs", FormatCount(loaded), FormatCount(total)] : [NSString stringWithFormat:@"%@ songs", FormatCount(loaded)];
+    self->_syncText = [@"Syncing Jellyfin\u2026 " stringByAppendingString:n];
+    if (!self->_songs.count) [self setLoading:[@"Loading from Jellyfin\u2026\n" stringByAppendingString:n]];
+    [self postSync];
+    return YES;
+  } done:^(NSArray<Track *> *t, NSString *e) {
+    self->_syncing = NO; self->_syncText = nil;
+    NSArray *w = [self->_waiters copy]; [self->_waiters removeAllObjects];
+    if (!e) {
+      [self setJF:t]; self->_syncError = nil; self->_lastSync = [NSDate date].timeIntervalSince1970;
+      [[NSUserDefaults standardUserDefaults] setDouble:self->_lastSync forKey:kLastSyncKey];
+      [jf saveCachedTracks:t];
+    } else self->_syncError = e;
+    [self postSync];
+    for (JFDone b in w) b(e ? nil : t, e);
+    if (!e && !w.count) [self reloadForce:NO]; // a background refresh finished: show the new list
+    else if (e && !w.count) [[NSNotificationCenter defaultCenter] postNotificationName:LibraryChangedNotification object:nil];
+  }];
+}
+
+// Forgets the saved Jellyfin list and cover art, then loads the list fresh. Downloads are kept.
+- (void)clearCache {
+  [[Jellyfin shared] clearCachedTracks]; [Art clearCache]; [[OnlineInfo shared] clear];
+  _jfTracks = nil; _jfKeys = nil; _jfOwner = nil; _jfLoaded = NO; _syncError = nil; _lastSync = 0;
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey:kLastSyncKey];
+  [self postSync];
+  [self reloadForce:NO];
+}
+
+- (void)applyLocal:(NSArray<Track *> *)loc jellyfin:(NSArray<Track *> *)jf combined:(BOOL)combined err:(NSString *)err gen:(NSInteger)gen {
+  if (gen != _gen) return;
+  NSInteger sortMode = [Settings intFor:@"albumSort"], dupe = [Settings intFor:@"dupeMode"]; // dupe: 0 show both, 1 keep the on-device copy, 2 keep the Jellyfin copy
+  NSDictionary<NSString *, NSString *> *jfKeys = _jfKeys;
+  // Merging, grouping and sorting 20,000+ songs takes a few seconds on an old iPod, so it runs off the main thread.
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    for (Track *t in jf) { NSString *k = jfKeys[t.uid]; if (k) t.key = k; } // undo any merged key from an earlier "Both" view
+    NSMutableArray *tracks = [NSMutableArray array];
+    if (combined) {
+      NSMutableSet *locSigs = [NSMutableSet set], *jfSigs = [NSMutableSet set];
+      if (dupe == 2) for (Track *t in jf) [jfSigs addObject:Sig(t)];
+      if (dupe == 1) for (Track *t in loc) [locSigs addObject:Sig(t)];
+      for (Track *t in loc) { if (dupe == 2 && [jfSigs containsObject:Sig(t)]) continue; [tracks addObject:t]; } // hidden: the on-device copy of a song Jellyfin has
+      for (Track *t in jf) { if (dupe == 1 && [locSigs containsObject:Sig(t)]) continue; [tracks addObject:t]; }  // hidden: the Jellyfin copy of a song this iPod has
+      for (Track *t in tracks) t.key = Fold([NSString stringWithFormat:@"%@|%@", t.album, t.albumArtist]); // same album from both sources shows once
+    } else { [tracks addObjectsFromArray:loc ?: @[]]; if (jf.count) [tracks addObjectsFromArray:jf]; }
+
+    NSMutableDictionary *g = [NSMutableDictionary dictionary], *byId = [NSMutableDictionary dictionary];
+    for (Track *t in tracks) {
+      NSMutableArray *a = g[t.key]; if (!a) { a = [NSMutableArray array]; g[t.key] = a; } [a addObject:t];
+      t.hay = Fold([NSString stringWithFormat:@"%@\n%@\n%@", t.title, t.artist, t.album]);
+      if (t.uid) byId[t.uid] = t;
+    }
+    NSMutableArray *albums = [NSMutableArray array];
+    for (NSMutableArray *a in g.allValues) {
+      Track *f = a.firstObject; Album *al = [Album new];
+      al.title = f.album; al.artist = f.albumArtist; al.tracks = SortTracks(a); [albums addObject:al];
+    }
+    [albums sortUsingComparator:^NSComparisonResult(Album *x, Album *y) {
+      NSComparisonResult byArtist = [x.artist localizedCaseInsensitiveCompare:y.artist], byTitle = [x.title localizedCaseInsensitiveCompare:y.title];
+      if (sortMode == 1) return byTitle != NSOrderedSame ? byTitle : byArtist;
+      return byArtist != NSOrderedSame ? byArtist : byTitle;
+    }];
+    NSMutableDictionary *ga = [NSMutableDictionary dictionary];
+    for (Album *al in albums) { NSMutableArray *a = ga[al.artist]; if (!a) { a = [NSMutableArray array]; ga[al.artist] = a; } [a addObject:al]; }
+    NSMutableArray *artists = [NSMutableArray array];
+    for (NSString *n in ga) { Artist *r = [Artist new]; r.name = n; r.albums = ga[n]; [artists addObject:r]; }
+    [artists sortUsingComparator:^NSComparisonResult(Artist *x, Artist *y) { return [x.name localizedCaseInsensitiveCompare:y.name]; }];
+    NSArray *songs = [tracks sortedArrayUsingComparator:^NSComparisonResult(Track *x, Track *y) { return [x.title localizedCaseInsensitiveCompare:y.title]; }];
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (gen != self->_gen) return;
+      self->_status = err ?: (tracks.count ? nil : @"No songs found.");
+      if (tracks.count) self->_status = nil;
+      self->_songs = songs; self->_albums = albums; self->_artists = artists; self->_byId = byId;
+      [[NSNotificationCenter defaultCenter] postNotificationName:LibraryChangedNotification object:nil];
+    });
+  });
+}
+
+#pragma mark Jellyfin sign-in
+
+- (void)signInFrom:(UIViewController *)vc done:(void (^)(BOOL))done {
+  UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Jellyfin" message:@"Sign in to your server" preferredStyle:UIAlertControllerStyleAlert];
+  Jellyfin *jf = [Jellyfin shared];
+  [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.placeholder = @"http://192.168.1.10:8096"; f.text = jf.server; f.keyboardType = UIKeyboardTypeURL; f.autocapitalizationType = UITextAutocapitalizationTypeNone; f.autocorrectionType = UITextAutocorrectionTypeNo; }];
+  [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.placeholder = @"Username"; f.text = jf.userName; f.autocapitalizationType = UITextAutocapitalizationTypeNone; f.autocorrectionType = UITextAutocorrectionTypeNo; }];
+  [a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.placeholder = @"Password"; f.secureTextEntry = YES; }];
+  __weak UIAlertController *wa = a;
+  [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *x) { if (done) done(NO); }]];
+  [a addAction:[UIAlertAction actionWithTitle:@"Sign In" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+    [[Jellyfin shared] loginServer:wa.textFields[0].text user:wa.textFields[1].text pass:wa.textFields[2].text done:^(NSString *err) {
+      if (!err) {
+        // A different server or account means the list in memory belongs to someone else. (The saved file checks this itself.)
+        Jellyfin *j = [Jellyfin shared];
+        if (![[NSString stringWithFormat:@"%@|%@", j.server, j.userName] isEqual:self->_jfOwner]) { self->_jfLoaded = NO; self->_jfTracks = nil; self->_jfKeys = nil; self->_syncError = nil; }
+        [self reload]; if (done) done(YES); return;
+      }
+      UIAlertController *e = [UIAlertController alertControllerWithTitle:@"Couldn't sign in" message:err preferredStyle:UIAlertControllerStyleAlert];
+      [e addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+      [vc presentViewController:e animated:YES completion:nil];
+      if (done) done(NO);
+    }];
+  }]];
+  [vc presentViewController:a animated:YES completion:nil];
+}
+@end
