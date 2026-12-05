@@ -2520,6 +2520,122 @@ UIImage *AboutLogo(NSInteger which) {
 
 #pragma mark - App delegate
 
+#pragma mark - Loading cover (shown at launch until the library has loaded)
+
+// The app icon with an empty U (as in the launch image) that fills up with a moving wave while the library loads. Once it has
+// loaded, the U fills to the top, the icon pops with a ring of light, and the cover zooms away into the app.
+// It goes after 12 seconds whatever happens (Home then shows the status itself).
+static UIBezierPath *IconU(CGFloat s) {   // the U of the app icon, drawn on a 180 x 180 icon, scaled by s
+  UIBezierPath *u = [UIBezierPath bezierPath];
+  [u moveToPoint:CGPointMake(72 * s, 48 * s)];
+  [u addQuadCurveToPoint:CGPointMake(56 * s, 64 * s) controlPoint:CGPointMake(56 * s, 42 * s)];
+  [u addLineToPoint:CGPointMake(56 * s, 103 * s)];
+  [u addArcWithCenter:CGPointMake(82 * s, 103 * s) radius:26 * s startAngle:M_PI endAngle:0 clockwise:NO];
+  [u addLineToPoint:CGPointMake(108 * s, 64 * s)];
+  [u addQuadCurveToPoint:CGPointMake(124 * s, 48 * s) controlPoint:CGPointMake(108 * s, 42 * s)];
+  return u;
+}
+@interface LoadingCover : UIView @end
+@implementation LoadingCover { UILabel *_note; BOOL _finishing; NSDate *_shown; CALayer *_tile, *_rise; CGFloat _full; }
+- (CAShapeLayer *)uLayer:(CGFloat)s color:(UIColor *)c {
+  CAShapeLayer *l = [CAShapeLayer layer]; l.path = IconU(s).CGPath; l.fillColor = nil; l.strokeColor = c.CGColor;
+  l.lineWidth = 16 * s; l.lineCap = kCALineCapRound; l.lineJoin = kCALineJoinRound; return l;
+}
+- (instancetype)initWithFrame:(CGRect)f {
+  self = [super initWithFrame:f];
+  self.backgroundColor = [UIColor colorWithRed:15 / 255.0 green:15 / 255.0 blue:20 / 255.0 alpha:1];
+  self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+  CGFloat W = f.size.width, cy = f.size.height / 2 - 40, T = 120, s = T / 180;
+  // The icon's tile: its pink-to-purple gradient, glowing softly.
+  CAGradientLayer *tile = [CAGradientLayer layer]; _tile = tile;
+  tile.colors = @[(id)[UIColor colorWithRed:250 / 255.0 green:77 / 255.0 blue:112 / 255.0 alpha:1].CGColor,
+                  (id)[UIColor colorWithRed:94 / 255.0 green:16 / 255.0 blue:102 / 255.0 alpha:1].CGColor];
+  tile.startPoint = CGPointZero; tile.endPoint = CGPointMake(1, 1);
+  tile.bounds = CGRectMake(0, 0, T, T); tile.position = CGPointMake(W / 2, cy); tile.cornerRadius = 26;
+  tile.shadowColor = [UIColor colorWithRed:250 / 255.0 green:69 / 255.0 blue:107 / 255.0 alpha:1].CGColor;
+  tile.shadowOffset = CGSizeZero; tile.shadowRadius = 26; tile.shadowOpacity = .35;
+  tile.shadowPath = [UIBezierPath bezierPathWithRoundedRect:tile.bounds cornerRadius:26].CGPath;
+  CABasicAnimation *glow = [CABasicAnimation animationWithKeyPath:@"shadowOpacity"];
+  glow.fromValue = @.2; glow.toValue = @.6; glow.duration = 1.1; glow.autoreverses = YES; glow.repeatCount = HUGE_VALF;
+  [tile addAnimation:glow forKey:@"g"];
+  [self.layer addSublayer:tile];
+  // The empty U, then the white that fills it: a wave in a layer that rises, seen only through the U.
+  [tile addSublayer:[self uLayer:s color:[UIColor colorWithWhite:1 alpha:.22]]];
+  CALayer *inside = [CALayer layer]; inside.frame = tile.bounds; inside.mask = [self uLayer:s color:UIColor.blackColor];
+  [tile addSublayer:inside];
+  _rise = [CALayer layer]; _rise.anchorPoint = CGPointZero; _rise.bounds = CGRectMake(0, 0, T, T * 2); _rise.position = CGPointMake(0, T);
+  [inside addSublayer:_rise];
+  CAShapeLayer *wave = [CAShapeLayer layer]; UIBezierPath *wp = [UIBezierPath bezierPath]; CGFloat amp = 4;
+  [wp moveToPoint:CGPointMake(-T, 0)];
+  for (CGFloat x = -T; x <= 2 * T; x += 2) [wp addLineToPoint:CGPointMake(x, amp * sin(x / T * 2 * M_PI))];
+  [wp addLineToPoint:CGPointMake(2 * T, T * 2)]; [wp addLineToPoint:CGPointMake(-T, T * 2)]; [wp closePath];
+  wave.path = wp.CGPath; wave.fillColor = UIColor.whiteColor.CGColor; wave.frame = CGRectMake(0, 0, T, T * 2);
+  CABasicAnimation *roll = [CABasicAnimation animationWithKeyPath:@"position.x"];   // the wave rolls sideways
+  roll.byValue = @(T); roll.duration = 1.2; roll.repeatCount = HUGE_VALF; [wave addAnimation:roll forKey:@"r"];
+  [_rise addSublayer:wave];
+  // Rise quickly at first, then slower and slower, up to most of the way while it waits.
+  _full = 36 * s - 6; CGFloat most = _full + (T - _full) * .18;
+  CABasicAnimation *up = [CABasicAnimation animationWithKeyPath:@"position.y"];
+  up.fromValue = @(T); up.toValue = @(most); up.duration = 3.2;
+  up.timingFunction = [CAMediaTimingFunction functionWithControlPoints:.2 :.7 :.3 :1];
+  _rise.position = CGPointMake(0, most); [_rise addAnimation:up forKey:@"up"];
+  _note = [[UILabel alloc] initWithFrame:CGRectMake(20, cy + T / 2 + 34, W - 40, 40)];
+  _note.textAlignment = NSTextAlignmentCenter; _note.numberOfLines = 2; _note.font = [UIFont systemFontOfSize:14];
+  _note.textColor = [UIColor colorWithWhite:1 alpha:.5]; _note.text = @"Loading your music...";
+  [self addSubview:_note];
+  _shown = [NSDate date];
+  [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(check) name:LibraryChangedNotification object:nil];
+  __weak LoadingCover *ws = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [ws finish]; });
+  return self;
+}
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
+- (void)check {
+  Library *lib = [Library shared];
+  if (lib.status.length) _note.text = lib.status;
+  if (!lib.loaded && !lib.songs.count) return;
+  NSTimeInterval wait = MAX(0, .6 + _shown.timeIntervalSinceNow);   // let the U start filling first, so it never just flashes
+  __weak LoadingCover *ws = self;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [ws finish]; });
+}
+// Fill the U to the top, pop the icon with a ring of light, then zoom away into the app.
+- (void)finish {
+  if (_finishing) return; _finishing = YES;
+  [[NSNotificationCenter defaultCenter] removeObserver:self];
+  [UIView animateWithDuration:.2 animations:^{ self->_note.alpha = 0; }];
+  CGFloat now = [(NSNumber *)[_rise.presentationLayer valueForKeyPath:@"position.y"] doubleValue];
+  [_rise removeAnimationForKey:@"up"];
+  [CATransaction begin];
+  [CATransaction setCompletionBlock:^{ [self pop]; }];
+  CABasicAnimation *top = [CABasicAnimation animationWithKeyPath:@"position.y"];
+  top.fromValue = @(now); top.toValue = @(_full); top.duration = .35;
+  top.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseIn];
+  _rise.position = CGPointMake(0, _full); [_rise addAnimation:top forKey:@"top"];
+  [CATransaction commit];
+}
+- (void)pop {
+  CAKeyframeAnimation *bounce = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+  bounce.values = @[@1, @1.14, @.96, @1.02, @1]; bounce.keyTimes = @[@0, @.3, @.6, @.8, @1]; bounce.duration = .45;
+  [_tile addAnimation:bounce forKey:@"pop"];
+  for (int i = 0; i < 2; i++) {   // two rings of light spread out from the icon
+    CAShapeLayer *ring = [CAShapeLayer layer]; CGFloat r = 64;
+    ring.path = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(-r, -r, r * 2, r * 2) cornerRadius:30].CGPath;
+    ring.position = _tile.position; ring.fillColor = nil; ring.lineWidth = 3;
+    ring.strokeColor = (i ? [UIColor colorWithRed:250 / 255.0 green:69 / 255.0 blue:107 / 255.0 alpha:1] : UIColor.whiteColor).CGColor;
+    ring.opacity = 0; [self.layer insertSublayer:ring below:_tile];
+    CABasicAnimation *grow = [CABasicAnimation animationWithKeyPath:@"transform.scale"]; grow.fromValue = @1; grow.toValue = @3.2;
+    CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"]; fade.fromValue = @.9; fade.toValue = @0;
+    CAAnimationGroup *g = [CAAnimationGroup animation]; g.animations = @[grow, fade]; g.duration = .7;
+    g.beginTime = CACurrentMediaTime() + .08 + i * .12; g.fillMode = kCAFillModeBackwards;
+    g.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
+    [ring addAnimation:g forKey:@"ring"];
+  }
+  [UIView animateWithDuration:.45 delay:.3 options:UIViewAnimationOptionCurveEaseIn animations:^{
+    self.alpha = 0; self.transform = CGAffineTransformMakeScale(1.25, 1.25);
+  } completion:^(BOOL d) { [self removeFromSuperview]; }];
+}
+@end
+
 @interface AppDelegate () <UITabBarControllerDelegate> @end
 @implementation AppDelegate
 // "Open in Utopia" from Files, Safari, Mail or a file manager: playlist files are imported, .lrc files saved as lyrics.
@@ -2575,6 +2691,7 @@ UIImage *AboutLogo(NSInteger which) {
   [self buildInterface];
   [self.window makeKeyAndVisible];
   [Theme dressWindow:self.window];
+  [self.window addSubview:[[LoadingCover alloc] initWithFrame:self.window.bounds]]; // until the library has loaded
   [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(settingChanged:) name:SettingsChangedNotification object:nil];
   [Player shared]; [Eq shared]; [Playlists shared]; [Downloads shared]; [[Library shared] reload]; // reload shows the saved library at once, then syncs if Sync on launch is on
   return YES;

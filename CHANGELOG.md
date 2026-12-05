@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.8
+
+- **Loading screen:** the U in the icon fills up while your library loads, then pops and zooms into the app. No more blank screen at launch.
+
 ## 0.3.7
 
 - **Sort albums by** Album Artist, Title or Artist (Settings). Artist sorts by the song's own artist, so compilations don't all land under Various Artists.

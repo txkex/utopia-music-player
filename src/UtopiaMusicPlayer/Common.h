@@ -149,6 +149,7 @@ NSArray<NSString *> *QualityNames(void);        // @"Original", @"320 kbps", @"2
 @property (nonatomic, readonly) NSArray<Album *> *albums;
 @property (nonatomic, readonly) NSArray<Artist *> *artists;
 @property (nonatomic, readonly) NSString *status;
+@property (nonatomic, readonly) BOOL loaded;       // the first load since launch has finished (with songs or not)
 @property (nonatomic, readonly) NSString *note;     // small hint shown in Settings (e.g. "Jellyfin isn't signed in")
 @property (nonatomic, readonly) BOOL syncing;       // refreshing the Jellyfin list from the server right now
 @property (nonatomic, readonly) NSTimeInterval lastSync; // seconds since 1970 of the last successful sync (0 = never)

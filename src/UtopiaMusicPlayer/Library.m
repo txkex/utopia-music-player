@@ -362,6 +362,7 @@ static NSString *Sig(Track *t) { return Fold([NSString stringWithFormat:@"%@|%@|
     NSArray *songs = [tracks sortedArrayUsingComparator:^NSComparisonResult(Track *x, Track *y) { return [x.title localizedCaseInsensitiveCompare:y.title]; }];
     dispatch_async(dispatch_get_main_queue(), ^{
       if (gen != self->_gen) return;
+      self->_loaded = YES;
       self->_status = err ?: (tracks.count ? nil : @"No songs found.");
       if (tracks.count) self->_status = nil;
       self->_songs = songs; self->_albums = albums; self->_artists = artists; self->_byId = byId;
