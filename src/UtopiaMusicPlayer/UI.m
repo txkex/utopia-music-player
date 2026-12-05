@@ -2797,22 +2797,32 @@ static UIBezierPath *IconU(CGFloat s) {   // the U of the app icon, drawn on a 1
   [Theme dressTabs:t.tabBar];
   self.window.rootViewController = t; self.window.backgroundColor = BG;
 }
-// iOS takes a picture of the screen when the app goes to the background and shows it the next time the app opens, even after
-// it was closed. Cover the screen with the launch picture first, so opening never flashes the old screen before the loading screen.
+// iOS takes a picture of the screen as the app leaves it (into the app switcher, Home, or the lock screen) and shows that picture
+// the next time the app opens, even after it was swiped away. So whenever the app stops being in front, the launch picture goes
+// over the screen first: opening then always starts from the empty U, never a flash of the old screen.
+// (The app switcher never sends "entered background" before you swipe the app away, so this must happen on "resign active".)
+- (void)coverForSnapshot {
+  if ([self.window viewWithTag:7790]) return;
+  UIImageView *shield = [[UIImageView alloc] initWithFrame:self.window.bounds]; shield.tag = 7790;
+  shield.image = [UIImage imageNamed:@"Default-568h"]; shield.contentMode = UIViewContentModeScaleAspectFill;
+  shield.backgroundColor = [UIColor colorWithRed:15 / 255.0 green:15 / 255.0 blue:20 / 255.0 alpha:1];
+  shield.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+  [self.window addSubview:shield];
+}
+- (void)applicationWillResignActive:(UIApplication *)app { [self coverForSnapshot]; }
 - (void)applicationDidEnterBackground:(UIApplication *)app {
   [[Stats shared] flush]; [[Player shared] saveState];
-  if (![self.window viewWithTag:7790]) {
-    UIImageView *shield = [[UIImageView alloc] initWithFrame:self.window.bounds]; shield.tag = 7790;
-    shield.image = [UIImage imageNamed:@"Default-568h"]; shield.contentMode = UIViewContentModeScaleAspectFill;
-    shield.backgroundColor = [UIColor colorWithRed:15 / 255.0 green:15 / 255.0 blue:20 / 255.0 alpha:1];
-    shield.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [self.window addSubview:shield];
-  }
+  [self coverForSnapshot];
   [app ignoreSnapshotOnNextApplicationLaunch];
 }
-- (void)applicationWillEnterForeground:(UIApplication *)app {   // back from the background without restarting: take the cover away
+- (void)applicationDidBecomeActive:(UIApplication *)app {   // in front again: take the cover away
   UIView *shield = [self.window viewWithTag:7790]; if (!shield) return;
-  [UIView animateWithDuration:.25 animations:^{ shield.alpha = 0; } completion:^(BOOL d) { [shield removeFromSuperview]; }];
+  shield.tag = 0;   // a new cover can go up while this one fades
+  [UIView animateWithDuration:.2 animations:^{ shield.alpha = 0; } completion:^(BOOL d) { [shield removeFromSuperview]; }];
 }
+// Lets iOS run the "save state" step, the only place where it honours ignoreSnapshotOnNextApplicationLaunch. Nothing is restored.
+- (BOOL)application:(UIApplication *)app shouldSaveApplicationState:(NSCoder *)c { return YES; }
+- (BOOL)application:(UIApplication *)app shouldRestoreApplicationState:(NSCoder *)c { return NO; }
+- (void)application:(UIApplication *)app willEncodeRestorableStateWithCoder:(NSCoder *)c { [app ignoreSnapshotOnNextApplicationLaunch]; }
 - (void)applicationWillTerminate:(UIApplication *)app { [[Stats shared] flush]; [[Player shared] saveState]; }
 @end

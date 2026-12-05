@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Opening the app no longer flashes an old picture of the Home tab. Utopia now covers its screen whenever it leaves the front (app switcher, Home, lock), so iOS's saved picture is the loading screen.
+
 ## 0.3.9
 
 - **AirPlay:** the iPod plays the song and sends the sound to the speaker, so AirPlay works (with the EQ too). Playback carries on when you switch speakers, and after a call or alarm.
