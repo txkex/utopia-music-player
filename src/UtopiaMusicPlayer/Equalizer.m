@@ -66,6 +66,9 @@ static void TapInit(MTAudioProcessingTapRef tap, void *info, void **storage) { *
 static void TapFinalize(MTAudioProcessingTapRef tap) { free(MTAudioProcessingTapGetStorage(tap)); }
 static void TapPrepare(MTAudioProcessingTapRef tap, CMItemCount maxFrames, const AudioStreamBasicDescription *f) {
   EqCtx *c = (EqCtx *)MTAudioProcessingTapGetStorage(tap);
+  // Prepared again with the same sound format (iOS changed only the chunk size, e.g. as the screen turned off): keep the
+  // filters as they are, so the sound carries on without a click.
+  if (c->supported && c->sr == (f->mSampleRate > 0 ? f->mSampleRate : 44100) && c->ch == f->mChannelsPerFrame && c->bits == f->mBitsPerChannel) return;
   c->sr = f->mSampleRate > 0 ? f->mSampleRate : 44100; c->ch = f->mChannelsPerFrame; c->bits = f->mBitsPerChannel;
   c->isFloat = (f->mFormatFlags & kAudioFormatFlagIsFloat) != 0;
   c->interleaved = (f->mFormatFlags & kAudioFormatFlagIsNonInterleaved) == 0;

@@ -1805,6 +1805,44 @@ UIViewController *MakeDownloadsScreen(BOOL root) { DownloadsVC *v = [DownloadsVC
 }
 @end
 
+#pragma mark - Scrolling title
+
+// A label that scrolls its text sideways when it is too long to fit: it waits two seconds, glides to the end of the
+// text and around again, with the edges fading out. Text that fits just sits there like a normal label.
+@interface Marquee : UILabel @end
+@implementation Marquee { UIView *_box; UILabel *_a, *_b; NSString *_last; CGFloat _lastW; BOOL _rolling; }
+- (void)drawTextInRect:(CGRect)r { if (!_rolling) [super drawTextInRect:r]; }   // while scrolling, the copies inside draw it
+- (void)setText:(NSString *)t { [super setText:t]; [self setNeedsLayout]; }
+- (void)setFont:(UIFont *)f { [super setFont:f]; _last = nil; [self setNeedsLayout]; }
+- (void)setTextColor:(UIColor *)c { [super setTextColor:c]; _a.textColor = c; _b.textColor = c; }
+- (void)didMoveToWindow { [super didMoveToWindow]; _last = nil; [self setNeedsLayout]; }   // animations stop off screen: start again
+- (void)layoutSubviews {
+  [super layoutSubviews];
+  NSString *t = self.text ?: @""; CGFloat W = self.bounds.size.width, H = self.bounds.size.height;
+  if (!self.window || ([t isEqualToString:_last] && W == _lastW)) return;
+  _last = t; _lastW = W;
+  CGFloat tw = ceil([t sizeWithAttributes:@{NSFontAttributeName: self.font}].width);
+  [_box.layer removeAllAnimations];
+  _rolling = W > 0 && tw > W + 1;
+  _box.hidden = !_rolling; self.layer.mask = nil; [self setNeedsDisplay];
+  if (!_rolling) return;
+  if (!_box) { _box = [UIView new]; _a = [UILabel new]; _b = [UILabel new]; [_box addSubview:_a]; [_box addSubview:_b]; [self addSubview:_box]; }
+  for (UILabel *l in @[_a, _b]) { l.text = t; l.font = self.font; l.textColor = self.textColor; }
+  CGFloat gap = 48, run = tw + gap, pause = 2, speed = 32;
+  _a.frame = CGRectMake(0, 0, tw, H); _b.frame = CGRectMake(run, 0, tw, H); _box.frame = CGRectMake(0, 0, run + tw, H);
+  CFTimeInterval glide = run / speed, total = pause + glide;
+  CAKeyframeAnimation *k = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
+  k.values = @[@0, @0, @(-run)]; k.keyTimes = @[@0, @(pause / total), @1]; k.duration = total; k.repeatCount = HUGE_VALF;
+  [_box.layer addAnimation:k forKey:@"roll"];
+  CAGradientLayer *fade = [CAGradientLayer layer]; fade.frame = self.bounds;   // soft edges while it scrolls
+  fade.startPoint = CGPointMake(0, .5); fade.endPoint = CGPointMake(1, .5);
+  CGFloat e = MIN(.12, 14 / W);
+  fade.colors = @[(id)UIColor.clearColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor];
+  fade.locations = @[@0, @(e), @(1 - e), @1];
+  self.layer.mask = fade;
+}
+@end
+
 #pragma mark - Now Playing
 
 @interface NowPlayingVC : UIViewController <UITableViewDataSource, UITableViewDelegate, UIGestureRecognizerDelegate> @end
@@ -1869,7 +1907,7 @@ UIViewController *MakeDownloadsScreen(BOOL root) { DownloadsVC *v = [DownloadsVC
   _lyrBtn = [self btn:Glyph(10, 26) action:@selector(toggleLyrics)]; _addBtn = [self btn:Glyph(11, 26) action:@selector(addToPlaylist)];
   _lyrBtn.accessibilityLabel = @"Lyrics"; _addBtn.accessibilityLabel = @"Add to playlist";
   _dlBtn = [self btn:Glyph(13, 26) action:@selector(downloadCurrent)]; _dlBtn.accessibilityLabel = @"Download";
-  _t = [self label:21 bold:YES color:UIColor.whiteColor];
+  _t = [Marquee new]; _t.font = [UIFont boldSystemFontOfSize:21]; _t.textColor = UIColor.whiteColor; _t.textAlignment = NSTextAlignmentCenter; [self.view addSubview:_t];
   _favBtn = [self btn:Glyph(23, 24) action:@selector(favorite)]; _favBtn.accessibilityLabel = @"Favorite";
   // Pull the screen down to close it (anywhere but the sliders and the lyrics).
   UIPanGestureRecognizer *pull = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pulled:)]; pull.delegate = self;
@@ -2237,7 +2275,7 @@ UIViewController *MakeDownloadsScreen(BOOL root) { DownloadsVC *v = [DownloadsVC
   _mini.layer.cornerRadius = 14; _mini.clipsToBounds = YES; _mini.hidden = YES;
   [Theme dressMini:_mini]; // the theme's surface (flat, gloss, bevel...) and corner radius
   _thumb = [UIImageView new]; _thumb.layer.cornerRadius = MIN(20, RAD(6)); _thumb.clipsToBounds = YES; _thumb.contentMode = UIViewContentModeScaleAspectFill; [_mini.contentView addSubview:_thumb];
-  _t = [UILabel new]; _t.textColor = UIColor.whiteColor; _t.font = [UIFont boldSystemFontOfSize:14]; [_mini.contentView addSubview:_t];
+  _t = [Marquee new]; _t.textColor = UIColor.whiteColor; _t.font = [UIFont boldSystemFontOfSize:14]; [_mini.contentView addSubview:_t];
   _a = [UILabel new]; _a.textColor = DIM; _a.font = [UIFont systemFontOfSize:12]; [_mini.contentView addSubview:_a];
   _play = [self btn:5 action:@selector(toggle)]; _next = [self btn:7 action:@selector(next)];
   // A thin progress line along the bottom edge.
@@ -2691,7 +2729,9 @@ static UIBezierPath *IconU(CGFloat s) {   // the U of the app icon, drawn on a 1
   [self buildInterface];
   [self.window makeKeyAndVisible];
   [Theme dressWindow:self.window];
-  [self.window addSubview:[[LoadingCover alloc] initWithFrame:self.window.bounds]]; // until the library has loaded
+  LoadingCover *cover = [[LoadingCover alloc] initWithFrame:self.window.bounds];   // until the library has loaded
+  [self.window addSubview:cover];
+  dispatch_async(dispatch_get_main_queue(), ^{ [self.window bringSubviewToFront:cover]; }); // stays above the tabs even if they are added late
   [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(settingChanged:) name:SettingsChangedNotification object:nil];
   [Player shared]; [Eq shared]; [Playlists shared]; [Downloads shared]; [[Library shared] reload]; // reload shows the saved library at once, then syncs if Sync on launch is on
   return YES;
@@ -2757,6 +2797,22 @@ static UIBezierPath *IconU(CGFloat s) {   // the U of the app icon, drawn on a 1
   [Theme dressTabs:t.tabBar];
   self.window.rootViewController = t; self.window.backgroundColor = BG;
 }
-- (void)applicationDidEnterBackground:(UIApplication *)app { [[Stats shared] flush]; [[Player shared] saveState]; }
+// iOS takes a picture of the screen when the app goes to the background and shows it the next time the app opens, even after
+// it was closed. Cover the screen with the launch picture first, so opening never flashes the old screen before the loading screen.
+- (void)applicationDidEnterBackground:(UIApplication *)app {
+  [[Stats shared] flush]; [[Player shared] saveState];
+  if (![self.window viewWithTag:7790]) {
+    UIImageView *shield = [[UIImageView alloc] initWithFrame:self.window.bounds]; shield.tag = 7790;
+    shield.image = [UIImage imageNamed:@"Default-568h"]; shield.contentMode = UIViewContentModeScaleAspectFill;
+    shield.backgroundColor = [UIColor colorWithRed:15 / 255.0 green:15 / 255.0 blue:20 / 255.0 alpha:1];
+    shield.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [self.window addSubview:shield];
+  }
+  [app ignoreSnapshotOnNextApplicationLaunch];
+}
+- (void)applicationWillEnterForeground:(UIApplication *)app {   // back from the background without restarting: take the cover away
+  UIView *shield = [self.window viewWithTag:7790]; if (!shield) return;
+  [UIView animateWithDuration:.25 animations:^{ shield.alpha = 0; } completion:^(BOOL d) { [shield removeFromSuperview]; }];
+}
 - (void)applicationWillTerminate:(UIApplication *)app { [[Stats shared] flush]; [[Player shared] saveState]; }
 @end

@@ -13,7 +13,7 @@ NSString *const PlayerChangedNotification = @"PlayerChanged";
   Track *_artFor; UIImage *_img;
   NSTimer *_tick, *_fadeTimer; NSInteger _tickCount;
   NSTimeInterval _fadeStart, _fadeLen; BOOL _fading;
-  BOOL _restored, _quietStart; double _resumeAt; // resume: the queue from last time is loaded paused, at the spot it stopped
+  BOOL _restored, _quietStart, _wantPlay; double _resumeAt; // resume: the queue from last time is loaded paused, at the spot it stopped
 }
 + (instancetype)shared {
   static Player *s; static dispatch_once_t t;
@@ -35,12 +35,18 @@ static NSString *QueuePath(void) {
   // so a direct reference would make the app fail to launch. On iOS 12 the class is inside AVFoundation and this finds it.
   id sess = [(id)NSClassFromString(@"AVAudioSession") sharedInstance];
   [sess setCategory:@"AVAudioSessionCategoryPlayback" error:nil];
+  // When the screen turns off, iOS switches audio to bigger chunks to save power, and rebuilding the sound path (with the EQ in it)
+  // left a short gap. Asking for the big chunks from the start means nothing changes when the screen goes off. (A music player
+  // doesn't need the quick response small chunks give.)
+  if ([sess respondsToSelector:@selector(setPreferredIOBufferDuration:error:)]) [sess setPreferredIOBufferDuration:.093 error:nil];
   [sess setActive:YES error:nil];
   NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
   [nc addObserver:self selector:@selector(ended:) name:AVPlayerItemDidPlayToEndTimeNotification object:nil];
   [nc addObserver:self selector:@selector(failed:) name:AVPlayerItemFailedToPlayToEndTimeNotification object:nil];
   [nc addObserver:self selector:@selector(settingChanged:) name:SettingsChangedNotification object:nil];
   [nc addObserver:self selector:@selector(libraryChanged) name:LibraryChangedNotification object:nil];
+  [nc addObserver:self selector:@selector(routeChanged:) name:@"AVAudioSessionRouteChangeNotification" object:nil];
+  [nc addObserver:self selector:@selector(interrupted:) name:@"AVAudioSessionInterruptionNotification" object:nil];
   // Four times a second: listening stats (every fourth tick), the sleep timer and the crossfade start. Runs in the background too (audio mode).
   _tick = [NSTimer timerWithTimeInterval:.25 target:self selector:@selector(tick) userInfo:nil repeats:YES];
   [[NSRunLoop mainRunLoop] addTimer:_tick forMode:NSRunLoopCommonModes];
@@ -53,11 +59,39 @@ static NSString *QueuePath(void) {
   [c.changePlaybackPositionCommand addTargetWithHandler:^MPRemoteCommandHandlerStatus(MPRemoteCommandEvent *e) { [self seek:((MPChangePlaybackPositionCommandEvent *)e).positionTime]; return MPRemoteCommandHandlerStatusSuccess; }];
 }
 
+#pragma mark - Speakers and interruptions
+
+// The sound moved: to AirPlay, Bluetooth, headphones or back. Headphones pulled out pause, like every music app; for anything
+// else (picking an AirPlay speaker) playback carries on, so the switch can't leave it stopped and silent.
+- (void)routeChanged:(NSNotification *)n {
+  NSUInteger reason = [n.userInfo[@"AVAudioSessionRouteChangeReasonKey"] unsignedIntegerValue];
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (reason == 2) { if (self->_p.rate > 0) [self pause]; return; }   // 2 = old device unavailable
+    if (reason == 1 || reason == 4) {                                       // 1 new device, 4 override (a picked speaker)
+      id sess = [(id)NSClassFromString(@"AVAudioSession") sharedInstance]; [sess setActive:YES error:nil];
+      if (self->_wantPlay && self->_p.currentItem && self->_p.rate == 0) { self->_p.rate = self->_speed; }
+    }
+  });
+}
+// A call or alarm took the sound; when it is over and iOS says to resume, carry on.
+- (void)interrupted:(NSNotification *)n {
+  NSUInteger type = [n.userInfo[@"AVAudioSessionInterruptionTypeKey"] unsignedIntegerValue];      // 1 began, 0 ended
+  NSUInteger opts = [n.userInfo[@"AVAudioSessionInterruptionOptionKey"] unsignedIntegerValue];    // 1 should resume
+  if (type != 0 || !(opts & 1)) return;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    id sess = [(id)NSClassFromString(@"AVAudioSession") sharedInstance]; [sess setActive:YES error:nil];
+    if (self->_wantPlay && self->_p.currentItem) self->_p.rate = self->_speed;
+  });
+}
+
 #pragma mark - Players and items
 
 - (AVQueuePlayer *)makePlayer {
   AVQueuePlayer *p = [AVQueuePlayer new];
   p.actionAtItemEnd = AVPlayerActionAtItemEndAdvance;
+  // AirPlay: the iPod plays the song itself and sends the sound to the speaker, like any other app's audio. Otherwise AVPlayer
+  // tries to hand the song's address to the speaker, which can't open songs stored on the iPod (or use the EQ), so it went silent.
+  p.allowsExternalPlayback = NO;
   [p addObserver:self forKeyPath:@"rate" options:0 context:nil];
   [p addObserver:self forKeyPath:@"currentItem" options:0 context:nil];
   return p;
@@ -153,7 +187,7 @@ static NSString *QueuePath(void) {
     [[Jellyfin shared] describe:t done:^{ if (self.current == t) [self publish]; }];
 }
 - (void)go {
-  _quietStart = NO;
+  _quietStart = NO; _wantPlay = YES;
   if (_resumeAt > 0) { // first play after a relaunch: jump to where it stopped, then play
     double at = _resumeAt; _resumeAt = 0;
     [_p seekToTime:CMTimeMakeWithSeconds(at, 600) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero completionHandler:^(BOOL done) {
@@ -200,7 +234,7 @@ static NSString *QueuePath(void) {
 #pragma mark - Transport
 
 - (void)toggle { if (_p.rate > 0) [self pause]; else [self resume]; }
-- (void)pause { [self endFade]; [_p pause]; [self savePosition]; }
+- (void)pause { _wantPlay = NO; [self endFade]; [_p pause]; [self savePosition]; }
 - (void)resume {
   if (!self.current) return;
   if (!_p.currentItem) { [self load:_i]; return; } // the queue had finished: start the song again

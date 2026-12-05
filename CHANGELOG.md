@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.9
+
+- **AirPlay:** the iPod plays the song and sends the sound to the speaker, so AirPlay works (with the EQ too). Playback carries on when you switch speakers, and after a call or alarm.
+- **Long titles scroll** on Now Playing and the now-playing bar.
+- No more short gap in the sound when the screen turns off.
+- Opening the app no longer flashes the old screen before the loading screen.
+- Removed the shine that swept across the now-playing bar.
+
 ## 0.3.8
 
 - **Loading screen:** the U in the icon fills up while your library loads, then pops and zooms into the app. No more blank screen at launch.

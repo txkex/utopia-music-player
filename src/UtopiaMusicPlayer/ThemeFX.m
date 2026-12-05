@@ -831,10 +831,7 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
   CGFloat W = sz.width, H = sz.height;
   UIColor *tint = fx[@"tint"] ?: [Theme accent], *tint2 = fx[@"tint2"] ?: tint, *acc = [Theme accent];
 
-  if ([st isEqualToString:@"miniSheen"]) {                    // the mini player: a glint across its surface now and then
-    Sheen(L, sz, .2, 7, .35);
-
-  } else if ([st isEqualToString:@"plain"]) {                 // plain themes: one faint light in the accent color, drifting
+  if ([st isEqualToString:@"plain"]) {                 // plain themes: one faint light in the accent color, drifting
     if ([Theme radius] <= 0) return;                          // Windows 95 stays perfectly still
     Orb(L, CGPointMake(W * .2, H * .1), W * .9, 1, Fade(acc, .3), CGVectorMake(W * .25, H * .08), 11);
 
@@ -1318,11 +1315,6 @@ static UIImage *ArtImage(BOOL live) {
   NSDictionary *fx = FXSpec(); NSString *st = fx[@"mini"] ?: @"blur";
   for (UIView *v in [m.contentView.subviews copy]) if (v.tag == 7701 || v.tag == 7703) [v removeFromSuperview];
   m.layer.cornerRadius = 14 * [self radius];
-  if ([self animates]) {   // a glint runs across the surface now and then
-    FXLive *sh = [[FXLive alloc] initWithImage:nil]; sh.frame = m.bounds; sh.style = @"miniSheen"; sh.tag = 7703;
-    sh.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [m.contentView insertSubview:sh atIndex:0];
-  }
   if ([st isEqualToString:@"blur"]) return;
   m.effect = nil;
   FXPanel *p = [[FXPanel alloc] initWithFrame:m.bounds];
