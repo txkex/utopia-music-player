@@ -2716,6 +2716,9 @@ static UIBezierPath *IconU(CGFloat s) {   // the U of the app icon, drawn on a 1
 }
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)o {
   [Settings registerDefaults];
+  // Throw away the pictures iOS saved of the screen inside the app's own folder, so an old one can't show when it opens next.
+  NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+  [[NSFileManager defaultManager] removeItemAtPath:[caches stringByAppendingPathComponent:@"Snapshots"] error:nil];
   // Safety net: if the app has died during startup twice in a row, go back to the default theme so it can open.
   NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
   NSInteger fails = [ud integerForKey:@"launchFails"];

@@ -8,7 +8,7 @@
 //   font / fontMid / fontBold / fontLight   PostScript font names for regular, medium, semibold+ and light text. No "font" = system font.
 //   fscale        size multiplier (some faces run small or wide)
 //   bg            artwork name drawn by RenderBG: plain glow fade aero outrun brushed bliss dots scan wood wave corner
-//                 terminal checker haze noise chrome aurora rain stars tape moon petals rays
+//                 terminal checker haze noise chrome aurora rain stars tape moon petals rays embers snow forest vinyl
 //   tint, tint2   colors that artwork uses
 //   cell          fill behind every row (keeps text readable on busy artwork)
 //   sel, sep      row highlight color and separator color
@@ -162,6 +162,26 @@ static NSDictionary *FXSpecAt(NSInteger index) {
       // 27 Deep Sea: Futura, light rays falling through teal water, bubbles
       @{@"font": @"Futura-Medium", @"fontBold": @"Futura-Bold",
         @"bg": @"rays", @"tint": K(.6, 1, 1, .09), @"cell": K(0, 0, 0, .22), @"sel": K(.2, .9, .85, .25), @"sep": K(1, 1, 1, .1)},
+
+      // ---- v0.4 additions ----
+      // 28 Ember: condensed Futura, a fire glowing below the screen, sparks rising and fading
+      @{@"font": @"Futura-CondensedMedium", @"fontBold": @"Futura-CondensedExtraBold", @"fscale": @1.06,
+        @"bg": @"embers", @"tint": K(1, .42, .1, .55), @"tint2": K(.85, .12, .05, .45), @"cell": K(0, 0, 0, .3), @"sel": K(1, .45, .12, .28), @"sep": K(1, .6, .3, .1),
+        @"mini": @"flat", @"miniFill": K(.09, .04, .03, .97), @"miniTop": K(1, .45, .12, 1)},
+
+      // 29 Snowfall: light Gothic type, a winter night, snow drifting down past the moon onto the hills
+      @{@"font": @"AppleSDGothicNeo-Light", @"fontMid": @"AppleSDGothicNeo-Regular", @"fontBold": @"AppleSDGothicNeo-Bold", @"fontLight": @"AppleSDGothicNeo-Thin",
+        @"bg": @"snow", @"tint": K(.85, .92, 1, .35), @"tint2": K(.4, .55, .9, .3), @"cell": K(0, 0, 0, .22), @"sel": K(.72, .86, 1, .22), @"sep": K(1, 1, 1, .1)},
+
+      // 30 Fireflies: Georgia, pine trees against a green night sky, fireflies wandering and blinking
+      @{@"font": @"Georgia", @"fontBold": @"Georgia-Bold", @"fscale": @.97,
+        @"bg": @"forest", @"tint": K(.85, 1, .35, 1), @"tint2": K(.25, .55, .4, .35), @"cell": K(0, 0, 0, .25), @"sel": K(.85, 1, .35, .2), @"sep": K(1, 1, 1, .08),
+        @"mini": @"flat", @"miniFill": K(.03, .08, .05, .96), @"miniEdge": K(.85, 1, .35, .45)},
+
+      // 31 Vinyl: Didot, a record spinning under a warm lamp
+      @{@"font": @"Didot", @"fontBold": @"Didot-Bold",
+        @"bg": @"vinyl", @"tint": K(1, .78, .45, .22), @"cell": K(0, 0, 0, .3), @"sel": K(.95, .75, .35, .22), @"sep": K(1, .9, .7, .1),
+        @"mini": @"flat", @"miniFill": K(.05, .045, .045, .97), @"miniEdge": K(.95, .75, .35, .6)},
     ];
   });
   NSInteger i = MAX(0, MIN((NSInteger)specs.count - 1, index));
@@ -202,6 +222,10 @@ static NSDictionary *IconSpec(void) {
     @{@"w": @0.9, @"sharp": @NO, @"fx": @"glow", @"tiles": @"grad"}, // Blood Moon
     @{@"w": @0.8, @"sharp": @NO, @"fx": @"", @"tiles": @"gloss"}, // Sakura
     @{@"w": @0.9, @"sharp": @NO, @"fx": @"glow", @"tiles": @"grad"}, // Deep Sea
+    @{@"w": @1.1, @"sharp": @NO, @"fx": @"glow", @"tiles": @"grad"}, // Ember
+    @{@"w": @0.8, @"sharp": @NO, @"fx": @"", @"tiles": @"grad"}, // Snowfall
+    @{@"w": @0.9, @"sharp": @NO, @"fx": @"glow", @"tiles": @"grad"}, // Fireflies
+    @{@"w": @1.0, @"sharp": @NO, @"fx": @"", @"tiles": @"flat"}, // Vinyl
   ]; });
   NSInteger i = [Theme index];
   return i >= 0 && i < (NSInteger)specs.count ? specs[i] : specs.firstObject;
@@ -526,6 +550,76 @@ static UIImage *RenderBG(NSString *style, NSDictionary *fx, UIColor *base, CGSiz
       CGFloat x = Rnd(&s) * W, y = H * .3 + Rnd(&s) * H * .7, r = 1.5 + Rnd(&s) * 4;
       [K(1, 1, 1, .08 + Rnd(&s) * .12) setStroke]; CGContextStrokeEllipseInRect(c, CGRectMake(x - r, y - r, r * 2, r * 2));
     }
+  }
+
+  if ([style isEqualToString:@"embers"]) {                     // Ember: a fire glowing below the bottom edge, smoke up top, sparks
+    Glow(c, CGPointMake(W * .5, H * 1.08), 0, W * 1.15, tint);
+    Glow(c, CGPointMake(W * .2, H * 1.02), 0, W * .7, tint2);
+    LinearGrad(c, CGPointMake(0, 0), CGPointMake(0, H * .35), @[K(0, 0, 0, .35), K(0, 0, 0, 0)], NULL);
+    uint32_t s = 111;
+    for (int i = 0; i < 60 && !live; i++) {
+      CGFloat x = Rnd(&s) * W, y = H * (.35 + Rnd(&s) * .65), r = .6 + Rnd(&s) * 1.4;
+      [K(1, .55 + Rnd(&s) * .35, .2, .3 + Rnd(&s) * .6) setFill]; CGContextFillEllipseInRect(c, CGRectMake(x - r, y - r, r * 2, r * 2));
+    }
+    Grain(c, W, H, 3000, .05, 113);
+
+  } else if ([style isEqualToString:@"snow"]) {                // Snowfall: night sky to pale hills, the moon, snowflakes
+    const CGFloat L3[] = {0, .7, 1};
+    LinearGrad(c, CGPointMake(0, 0), CGPointMake(0, H), @[K(.02, .04, .1, 1), base, K(.16, .2, .32, 1)], L3);
+    Glow(c, CGPointMake(W * .82, H * .07), 0, W * .7, Fade(tint2, 1));
+    [K(.92, .95, 1, .5) setFill]; CGContextFillEllipseInRect(c, CGRectMake(W * .82 - W * .045, H * .07 - W * .045, W * .09, W * .09));
+    Stars(c, W, H * .45, 60, 121);
+    for (int k = 0; k < 3; k++) {                               // three soft snowy hills, nearer ones lighter
+      UIBezierPath *p = [UIBezierPath bezierPath]; CGFloat top = H * (.8 + k * .05);
+      [p moveToPoint:CGPointMake(0, H)];
+      for (CGFloat x = 0; x <= W; x += 4) [p addLineToPoint:CGPointMake(x, top + 14 * sin(x / W * (2 + k) * M_PI + k * 1.7))];
+      [p addLineToPoint:CGPointMake(W, H)]; [p closePath];
+      [K(.75, .82, .95, .07 + k * .05) setFill]; [p fill];
+    }
+    uint32_t s = 123;
+    for (int i = 0; i < 90 && !live; i++) {
+      CGFloat x = Rnd(&s) * W, y = Rnd(&s) * H, r = .7 + Rnd(&s) * 1.8;
+      [K(1, 1, 1, .25 + Rnd(&s) * .55) setFill]; CGContextFillEllipseInRect(c, CGRectMake(x - r, y - r, r * 2, r * 2));
+    }
+
+  } else if ([style isEqualToString:@"forest"]) {              // Fireflies: green night, mist, a line of pine trees, fireflies
+    LinearGrad(c, CGPointMake(0, 0), CGPointMake(0, H), @[K(.04, .12, .1, 1), base], NULL);
+    Glow(c, CGPointMake(W * .78, H * .14), 0, W * .7, Fade(tint2, 1));
+    Stars(c, W, H * .4, 40, 131);
+    uint32_t s = 133;
+    for (int k = 0; k < 2; k++) {                               // two rows of pines: the far row paler and smaller
+      [(k ? K(.01, .03, .02, 1) : K(.05, .12, .09, 1)) setFill];
+      CGFloat baseY = H * (k ? .97 : .9), size = k ? 1 : .7;
+      for (CGFloat x = -20; x < W + 20; x += (18 + Rnd(&s) * 22) * size) {
+        CGFloat h = (70 + Rnd(&s) * 90) * size, w = h * .32;
+        UIBezierPath *p = [UIBezierPath bezierPath];
+        for (int t = 0; t < 3; t++) {                           // three tiers of branches
+          CGFloat ty = baseY - h + t * h * .28, tw = w * (.55 + t * .3);
+          [p moveToPoint:CGPointMake(x, ty)]; [p addLineToPoint:CGPointMake(x + tw, ty + h * .42)]; [p addLineToPoint:CGPointMake(x - tw, ty + h * .42)]; [p closePath];
+        }
+        [p appendPath:[UIBezierPath bezierPathWithRect:CGRectMake(x - w * .08, baseY - h * .2, w * .16, h * .25)]];
+        [p fill];
+      }
+      if (!k) LinearGrad(c, CGPointMake(0, H * .78), CGPointMake(0, H * .92), @[K(.5, .7, .6, 0), K(.5, .7, .6, .1)], NULL);   // mist between the rows
+      [(k ? K(.01, .03, .02, 1) : K(.05, .12, .09, 1)) setFill]; CGContextFillRect(c, CGRectMake(0, baseY - 2, W, H - baseY + 2));
+    }
+    for (int i = 0; i < 22 && !live; i++) {
+      CGFloat x = Rnd(&s) * W, y = H * (.3 + Rnd(&s) * .6);
+      Glow(c, CGPointMake(x, y), 0, 7, Fade(tint, .55)); [Fade(tint, .95) setFill]; CGContextFillEllipseInRect(c, CGRectMake(x - 1.2, y - 1.2, 2.4, 2.4));
+    }
+
+  } else if ([style isEqualToString:@"vinyl"]) {               // Vinyl: a warm lamp from above, a record at the lower right
+    Glow(c, CGPointMake(W * .3, -H * .05), 0, W * 1.2, tint);
+    if (!live) {
+      CGPoint m = CGPointMake(W * 1.0, H * .76); CGFloat R = W * .6;
+      [K(.02, .02, .02, 1) setFill]; CGContextFillEllipseInRect(c, CGRectMake(m.x - R, m.y - R, R * 2, R * 2));
+      CGContextSetLineWidth(c, .5);
+      for (CGFloat rr = R * .38; rr < R * .97; rr += 1.6) { [K(1, 1, 1, .035 + .03 * fmod(rr, 7) / 7) setStroke]; CGContextStrokeEllipseInRect(c, CGRectMake(m.x - rr, m.y - rr, rr * 2, rr * 2)); }
+      [K(.5, .34, .14, 1) setFill]; CGContextFillEllipseInRect(c, CGRectMake(m.x - R * .3, m.y - R * .3, R * .6, R * .6));
+      [K(0, 0, 0, 1) setFill]; CGContextFillEllipseInRect(c, CGRectMake(m.x - 4, m.y - 4, 8, 8));
+    }
+    Grain(c, W, H, 2500, .05, 141);
+    Vignette(c, W, H, .45);
   }
 
   UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
@@ -1153,6 +1247,87 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
         [b addAnimation:grow forKey:@"grow"];
       }
     }
+
+  } else if ([st isEqualToString:@"embers"]) {                // Ember: the fire below flickers, sparks rise, drift and burn out
+    CALayer *fire = Orb(L, CGPointMake(W * .5, H * 1.05), W * 1.05, 1.2, Fade(tint, 1.3), CGVectorMake(W * .04, 0), 6);
+    Flicker(fire, 1.7);
+    CALayer *fire2 = Orb(L, CGPointMake(W * .2, H * 1.02), W * .6, 1, Fade(tint2, 1.3), CGVectorMake(W * .05, H * .01), 5);
+    Flicker(fire2, 2.3);
+    uint32_t s = 115;
+    UIImage *spark = DrawImage(CGSizeMake(12, 12), 0, ^(CGContextRef c) { Glow(c, CGPointMake(6, 6), 0, 6, K(1, .6, .2, .9)); [K(1, .9, .6, 1) setFill]; CGContextFillEllipseInRect(c, CGRectMake(4.8, 4.8, 2.4, 2.4)); });
+    for (int i = 0; i < 38; i++) {
+      CGFloat x = Rnd(&s) * W, sc = .5 + Rnd(&s) * .9, rise = H * (.45 + Rnd(&s) * .55);
+      CFTimeInterval d = 4 + Rnd(&s) * 5; CGFloat ph = Rnd(&s);
+      CALayer *p = [CALayer layer]; p.contents = (__bridge id)CG(spark); p.bounds = CGRectMake(0, 0, 12 * sc, 12 * sc); [L addSublayer:p];
+      Along(p, Sway(CGPointMake(x, H + 6), CGPointMake(x + (Rnd(&s) - .3) * 70, H + 6 - rise), 6 + Rnd(&s) * 16, 1 + Rnd(&s) * 1.5, Rnd(&s) * 6), d, ph);
+      CAKeyframeAnimation *o = Keys(@"opacity", @[@0, @1, @.8, @0], @[@0, @.08, @.6, @1], d); o.timeOffset = ph * d;   // flares up, then burns out
+      [p addAnimation:o forKey:@"burn"];
+    }
+    if (!overlay) GrainFlicker(L, sz, .04, 1800);
+
+  } else if ([st isEqualToString:@"snow"]) {                  // Snowfall: the moon glows, snow drifts down in three depths
+    Orb(L, CGPointMake(W * .82, H * .07), W * .65, 1, Fade(tint2, 1.2), CGVectorMake(0, 0), 8);
+    Twinkles(L, CGRectMake(0, 0, W, H * .45), 25, K(1, 1, 1, 1), 125);
+    uint32_t s = 127;
+    for (int layer = 0; layer < 3; layer++) {                 // far: small and slow; near: big, fast, a little blurred-looking
+      CGFloat r0 = layer == 0 ? .8 : layer == 1 ? 1.5 : 2.6, a0 = layer == 0 ? .45 : layer == 1 ? .7 : .85;
+      UIImage *flake = DrawImage(CGSizeMake(r0 * 4, r0 * 4), 0, ^(CGContextRef c) { Glow(c, CGPointMake(r0 * 2, r0 * 2), r0 * .6, r0 * 2, K(1, 1, 1, a0)); [K(1, 1, 1, a0) setFill]; CGContextFillEllipseInRect(c, CGRectMake(r0, r0, r0 * 2, r0 * 2)); });
+      int n = layer == 0 ? 40 : layer == 1 ? 26 : 12;
+      for (int i = 0; i < n; i++) {
+        CGFloat x = Rnd(&s) * W, speed = (layer == 0 ? 14 : layer == 1 ? 24 : 38) * (.8 + Rnd(&s) * .4);
+        CALayer *f = [CALayer layer]; f.contents = (__bridge id)CG(flake); f.bounds = CGRectMake(0, 0, r0 * 4, r0 * 4); [L addSublayer:f];
+        CGPoint a = CGPointMake(x, -8), b = CGPointMake(x + (Rnd(&s) - .5) * 60, H + 8);
+        Along(f, Sway(a, b, 8 + Rnd(&s) * 18, 1 + Rnd(&s) * 2, Rnd(&s) * 6), (H + 16) / speed, Rnd(&s));
+      }
+    }
+
+  } else if ([st isEqualToString:@"forest"]) {                // Fireflies: they wander slowly and blink on and off, out of step
+    Orb(L, CGPointMake(W * .78, H * .14), W * .6, 1, Fade(tint2, 1.2), CGVectorMake(0, 0), 9);
+    uint32_t s = 135;
+    UIImage *fly = DrawImage(CGSizeMake(24, 24), 0, ^(CGContextRef c) { Glow(c, CGPointMake(12, 12), 0, 12, Fade(tint, .55)); Glow(c, CGPointMake(12, 12), 0, 4, Fade(tint, 1)); });
+    for (int i = 0; i < 26; i++) {
+      CGFloat sc = .6 + Rnd(&s) * .7, cx = Rnd(&s) * W, cy = H * (.25 + Rnd(&s) * .65);
+      CALayer *f = [CALayer layer]; f.contents = (__bridge id)CG(fly); f.bounds = CGRectMake(0, 0, 24 * sc, 24 * sc); [L addSublayer:f];
+      NSMutableArray *pts = [NSMutableArray array];             // a slow loop of wandering points around where it lives
+      for (int k = 0; k < 6; k++) [pts addObject:P(cx + (Rnd(&s) - .5) * 90, cy + (Rnd(&s) - .5) * 70)];
+      [pts addObject:pts.firstObject];
+      Along(f, pts, 14 + Rnd(&s) * 14, Rnd(&s));
+      CFTimeInterval d = 2.5 + Rnd(&s) * 3;
+      CAKeyframeAnimation *blink = Keys(@"opacity", @[@0, @0, @1, @1, @0, @0], @[@0, @.3, @.42, @.62, @.78, @1], d); blink.timeOffset = Rnd(&s) * d;
+      [f addAnimation:blink forKey:@"blink"];
+    }
+
+  } else if ([st isEqualToString:@"vinyl"]) {                 // Vinyl: the record turns at 33 1/3, light glints across its grooves, the lamp glows
+    Orb(L, CGPointMake(W * .3, -H * .05), W * 1.1, 1, Fade(tint, 1.4), CGVectorMake(W * .02, 0), 8);
+    if (!overlay) {
+      CGFloat R = W * .6;
+      UIImage *rec = DrawImage(CGSizeMake(R * 2, R * 2), 0, ^(CGContextRef c) {
+        CGPoint m = CGPointMake(R, R);
+        [K(.02, .02, .02, 1) setFill]; CGContextFillEllipseInRect(c, CGRectMake(0, 0, R * 2, R * 2));
+        CGContextSetLineWidth(c, .5);
+        for (CGFloat rr = R * .38; rr < R * .97; rr += 1.6) { [K(1, 1, 1, .035 + .03 * fmod(rr, 7) / 7) setStroke]; CGContextStrokeEllipseInRect(c, CGRectMake(m.x - rr, m.y - rr, rr * 2, rr * 2)); }
+        [K(.5, .34, .14, 1) setFill]; CGContextFillEllipseInRect(c, CGRectMake(m.x - R * .3, m.y - R * .3, R * .6, R * .6));
+        [K(.85, .65, .3, 1) setFill]; CGContextFillRect(c, CGRectMake(m.x - R * .22, m.y - R * .05, R * .44, R * .035));   // a printed line on the label shows it turning
+        [K(.85, .65, .3, 1) setFill]; CGContextFillRect(c, CGRectMake(m.x - R * .15, m.y + R * .06, R * .3, R * .025));
+        [K(0, 0, 0, 1) setFill]; CGContextFillEllipseInRect(c, CGRectMake(m.x - 4, m.y - 4, 8, 8));
+      });
+      CALayer *record = [CALayer layer]; record.contents = (__bridge id)CG(rec); record.bounds = CGRectMake(0, 0, R * 2, R * 2);
+      record.position = CGPointMake(W * 1.0, H * .76); record.opacity = .85; [L addSublayer:record];
+      [record addAnimation:Loop(@"transform.rotation.z", @0, @(2 * M_PI), 1.8, NO) forKey:@"spin"];
+      UIImage *shine = DrawImage(CGSizeMake(R * 2, R * 2), 0, ^(CGContextRef c) {   // the reflection stays put while the record turns under it
+        CGContextAddEllipseInRect(c, CGRectMake(0, 0, R * 2, R * 2)); CGContextClip(c);
+        CGContextTranslateCTM(c, R, R); CGContextRotateCTM(c, -.7);
+        for (int k = 0; k < 2; k++) {
+          CGContextSaveGState(c); CGContextRotateCTM(c, k * M_PI);
+          UIBezierPath *w = [UIBezierPath bezierPath]; [w moveToPoint:CGPointZero];
+          [w addArcWithCenter:CGPointZero radius:R startAngle:-.18 endAngle:.18 clockwise:YES]; [w closePath]; [w addClip];
+          Glow(c, CGPointZero, R * .3, R, K(1, 1, 1, .1)); CGContextRestoreGState(c);
+        }
+      });
+      CALayer *sh = [CALayer layer]; sh.contents = (__bridge id)CG(shine); sh.bounds = record.bounds; sh.position = record.position; [L addSublayer:sh];
+      [sh addAnimation:Loop(@"opacity", @.6, @1, 3, YES) forKey:@"glint"];
+    }
+    if (!overlay) GrainFlicker(L, sz, .04, 1500);
   }
 }
 

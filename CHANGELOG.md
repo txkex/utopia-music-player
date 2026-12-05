@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- **4 new themes (32 in all):** Ember (a fire below the screen, sparks rising), Snowfall (snow drifting past the moon onto the hills), Fireflies (pine trees at night, fireflies blinking) and Vinyl (a record spinning under a warm lamp).
+- Fixed the old picture of the Home tab flashing when the app opens: installing the update clears the pictures iOS saved of Utopia, and the app clears its own each time it opens.
+
 ## 0.4.0
 
 - Opening the app no longer flashes an old picture of the Home tab. Utopia now covers its screen whenever it leaves the front (app switcher, Home, lock), so iOS's saved picture is the loading screen.

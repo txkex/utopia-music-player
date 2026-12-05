@@ -103,6 +103,10 @@ THEMES = [
   ('Blood Moon',    .9,   False, 'glow',  'grad'),
   ('Sakura',        .8,   False, '',      'gloss'),
   ('Deep Sea',      .9,   False, 'glow',  'grad'),
+  ('Ember',         1.1,  False, 'glow',  'grad'),
+  ('Snowfall',      .8,   False, '',      'grad'),
+  ('Fireflies',     .9,   False, 'glow',  'grad'),
+  ('Vinyl',         1.0,  False, '',      'flat'),
 ]
 
 def objc_themes():
