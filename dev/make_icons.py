@@ -107,6 +107,8 @@ THEMES = [
   ('Snowfall',      .8,   False, '',      'grad'),
   ('Fireflies',     .9,   False, 'glow',  'grad'),
   ('Vinyl',         1.0,  False, '',      'flat'),
+  ('Christmas',     1.0,  False, 'glow',  'gloss'),
+  ('Halloween',     1.15, True,  'glow',  'grad'),
 ]
 
 def objc_themes():

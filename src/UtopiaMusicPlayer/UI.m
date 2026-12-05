@@ -2716,9 +2716,11 @@ static UIBezierPath *IconU(CGFloat s) {   // the U of the app icon, drawn on a 1
 }
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)o {
   [Settings registerDefaults];
-  // Throw away the pictures iOS saved of the screen inside the app's own folder, so an old one can't show when it opens next.
+  // Throw away the pictures iOS saved of Utopia's screen, so an old one can't show when it opens next. Only Utopia's own folder:
+  // the app lives in /Applications, where the Caches folder is shared with other apps.
   NSString *caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
-  [[NSFileManager defaultManager] removeItemAtPath:[caches stringByAppendingPathComponent:@"Snapshots"] error:nil];
+  NSString *mine = NSBundle.mainBundle.bundleIdentifier;
+  if (mine.length) [[NSFileManager defaultManager] removeItemAtPath:[[caches stringByAppendingPathComponent:@"Snapshots"] stringByAppendingPathComponent:mine] error:nil];
   // Safety net: if the app has died during startup twice in a row, go back to the default theme so it can open.
   NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
   NSInteger fails = [ud integerForKey:@"launchFails"];

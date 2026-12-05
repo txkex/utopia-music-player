@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- **2 new themes (34 in all):** Christmas (a moonlit night over snowy pines, a tree wrapped in colored lights, snow falling, and Santa's sleigh crossing the moon every half minute) and Halloween (a harvest moon behind a dead tree, a graveyard on the hill, glowing jack-o'-lanterns, bats flapping past and drifting fog).
+- Opening Utopia now clears only Utopia's own saved screen pictures, not other apps'.
+
 ## 0.4.1
 
 - **4 new themes (32 in all):** Ember (a fire below the screen, sparks rising), Snowfall (snow drifting past the moon onto the hills), Fireflies (pine trees at night, fireflies blinking) and Vinyl (a record spinning under a warm lamp).

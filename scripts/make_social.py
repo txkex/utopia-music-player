@@ -75,7 +75,7 @@ d.text((x0 - 4 * S, 210 * S), "Utopia", font=font("segoeuib.ttf", 96), fill=(255
 d.text((x0, 340 * S), "A music player for\nyour iPod touch.", font=font("segoeui.ttf", 40), fill=(222, 215, 238), spacing=6 * S)
 # pills
 x, y = x0, 476 * S
-for t in ["Jellyfin", "Lyrics", "32 themes"]:
+for t in ["Jellyfin", "Lyrics", "34 themes"]:
     f = font("seguisb.ttf", 24); tw = d.textlength(t, font=f)
     d.rounded_rectangle((x, y, x + tw + 36 * S, y + 46 * S), 23 * S, fill=(250, 69, 107, 40), outline=(250, 69, 107), width=2 * S)
     d.text((x + 18 * S, y + 7 * S), t, font=f, fill=(255, 196, 210)); x += tw + 50 * S

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Utopia holiday themes preview</title>
+<style>
+  body { margin: 0; background: #1b1b20; color: #ddd; font: 14px system-ui, sans-serif; }
+  .row { display: flex; gap: 36px; padding: 28px; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 10px; font-weight: 600; }
+  canvas { width: 320px; height: 568px; display: block; border-radius: 6px; }
+  label { display: inline-block; margin: 0 28px; }
+</style>
+</head>
+<body>
+<label><input type="checkbox" id="ui"> Show the app on top</label>
+<label><input type="checkbox" id="still"> Still artwork only</label>
+<div class="row">
+  <figure><figcaption>Christmas</figcaption><canvas id="xmas" width="640" height="1136"></canvas></figure>
+  <figure><figcaption>Halloween</figcaption><canvas id="spooky" width="640" height="1136"></canvas></figure>
+</div>
+<script src="themes.js"></script>
+</body>
+</html>

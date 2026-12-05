@@ -6,11 +6,11 @@ for app in /Applications/UtopiaMusicPlayer.app /var/jb/Applications/UtopiaMusicP
   fi
 done
 # Forget the pictures iOS saved of Utopia's screen. iOS shows a saved picture while an app opens, and an old one of the
-# Home tab kept flashing before the loading screen. Only Utopia's own saved pictures are removed; iOS makes new ones.
+# Home tab kept flashing before the loading screen. Only entries named after Utopia are removed (folders can be named
+# "com.yourname.utopiamusicplayer" or "sceneID:com.yourname.utopiamusicplayer-default"); iOS makes new ones.
 ID=com.yourname.utopiamusicplayer
-for d in /var/mobile/Library/SplashBoard/Snapshots/$ID /var/mobile/Library/Caches/Snapshots/$ID \
-         /var/mobile/Containers/Data/Application/*/Library/Caches/Snapshots/$ID \
-         /var/mobile/Containers/Data/Application/*/Library/SplashBoard/Snapshots/$ID; do
-  [ -e "$d" ] && rm -rf "$d"
+for base in /var/mobile/Library/SplashBoard/Snapshots /var/mobile/Library/Caches/Snapshots             /var/mobile/Containers/Data/Application/*/Library/SplashBoard/Snapshots             /var/mobile/Containers/Data/Application/*/Library/Caches/Snapshots; do
+  [ -d "$base" ] || continue
+  for d in "$base"/*"$ID"*; do [ -e "$d" ] && rm -rf "$d"; done
 done
 exit 0

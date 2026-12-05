@@ -24,7 +24,7 @@ NSString *const SettingsChangedNotification = @"SettingsChanged";
     @"npBackground": @0,    // Now Playing background: 0 the album cover, blurred; 1 the theme's background
     @"liveThemes": @YES,    // themes move: drifting lights, rain, petals, stars... (also off with Reduce Motion or Low Power Mode)
     @"speedPct": @100,      // playback speed in percent (50...200)
-    @"theme": @0,          // see +[Theme names]: 0 Utopia, 1 Spotify, 2 Apple Music, 3 Amazon Music, 4 Frutiger Aero, 5 Windows 95, 6 Vaporwave, 7 SoundCloud, 8 Pandora, 9 Winamp, 10 Windows XP, 11 iTunes, 12 Zune, 13 Game Boy, 14 Commodore 64, 15 Hi-Fi Receiver, 16 Terminal, 17 Emo, 18 Shoegaze, 19 Sludge, 20 Y2K Chrome, 21 Aurora, 22 Lo-Fi Rain, 23 Cosmic, 24 Cassette, 25 Blood Moon, 26 Sakura, 27 Deep Sea, 28 Ember, 29 Snowfall, 30 Fireflies, 31 Vinyl. Only ever append: the saved number is the position.
+    @"theme": @0,          // see +[Theme names]: 0 Utopia, 1 Spotify, 2 Apple Music, 3 Amazon Music, 4 Frutiger Aero, 5 Windows 95, 6 Vaporwave, 7 SoundCloud, 8 Pandora, 9 Winamp, 10 Windows XP, 11 iTunes, 12 Zune, 13 Game Boy, 14 Commodore 64, 15 Hi-Fi Receiver, 16 Terminal, 17 Emo, 18 Shoegaze, 19 Sludge, 20 Y2K Chrome, 21 Aurora, 22 Lo-Fi Rain, 23 Cosmic, 24 Cassette, 25 Blood Moon, 26 Sakura, 27 Deep Sea, 28 Ember, 29 Snowfall, 30 Fireflies, 31 Vinyl, 32 Christmas, 33 Halloween. Only ever append: the saved number is the position.
   }];
 }
 + (NSInteger)intFor:(NSString *)k { return [[NSUserDefaults standardUserDefaults] integerForKey:k]; }
@@ -123,6 +123,10 @@ NSDictionary *ThemeSpecAt(NSInteger index) {
         @"navBG": RGB(.03, .08, .05), @"tabBG": RGB(.015, .04, .03), @"tabOff": RGB(.45, .58, .45)},
       @{@"bg": RGB(.07, .06, .06), @"accent": RGB(.95, .75, .35), @"dim": [UIColor colorWithRed:.95 green:.88 blue:.78 alpha:.6], @"radius": @.8,     // Vinyl
         @"navBG": RGB(.08, .07, .065), @"tabBG": RGB(.04, .035, .035), @"tabOff": RGB(.55, .5, .45)},
+      @{@"bg": RGB(.04, .08, .14), @"accent": RGB(.95, .32, .35), @"dim": [UIColor colorWithRed:.86 green:.9 blue:.95 alpha:.62], @"radius": @1.2,   // Christmas
+        @"navBG": RGB(.05, .1, .17), @"tabBG": RGB(.025, .05, .09), @"tabOff": RGB(.5, .58, .68)},
+      @{@"bg": RGB(.07, .03, .09), @"accent": RGB(1, .55, .1), @"dim": [UIColor colorWithRed:1 green:.88 blue:.75 alpha:.62], @"radius": @.8,        // Halloween
+        @"navBG": RGB(.09, .04, .11), @"tabBG": RGB(.04, .015, .05), @"tabOff": RGB(.6, .5, .6)},
     ];
   });
   NSInteger i = MAX(0, MIN((NSInteger)specs.count - 1, index));
@@ -134,7 +138,7 @@ NSDictionary *ThemeSpec(void) { return ThemeSpecAt([Settings intFor:@"theme"]); 
 + (NSArray<NSString *> *)names { return @[@"Utopia", @"Spotify", @"Apple Music", @"Amazon Music", @"Frutiger Aero", @"Windows 95", @"Vaporwave",
     @"SoundCloud", @"Pandora", @"Winamp", @"Windows XP", @"iTunes", @"Zune", @"Game Boy", @"Commodore 64", @"Hi-Fi Receiver",
     @"Terminal", @"Emo", @"Shoegaze", @"Sludge", @"Y2K Chrome", @"Aurora", @"Lo-Fi Rain", @"Cosmic", @"Cassette", @"Blood Moon", @"Sakura", @"Deep Sea",
-    @"Ember", @"Snowfall", @"Fireflies", @"Vinyl"]; }
+    @"Ember", @"Snowfall", @"Fireflies", @"Vinyl", @"Christmas", @"Halloween"]; }
 + (NSInteger)index { return MAX(0, MIN((NSInteger)[self names].count - 1, [Settings intFor:@"theme"])); }
 + (UIColor *)bg { return ThemeSpec()[@"bg"]; }
 + (UIColor *)accent { return ThemeSpec()[@"accent"]; }

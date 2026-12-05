@@ -8,7 +8,7 @@
 //   font / fontMid / fontBold / fontLight   PostScript font names for regular, medium, semibold+ and light text. No "font" = system font.
 //   fscale        size multiplier (some faces run small or wide)
 //   bg            artwork name drawn by RenderBG: plain glow fade aero outrun brushed bliss dots scan wood wave corner
-//                 terminal checker haze noise chrome aurora rain stars tape moon petals rays embers snow forest vinyl
+//                 terminal checker haze noise chrome aurora rain stars tape moon petals rays embers snow forest vinyl xmas spooky
 //   tint, tint2   colors that artwork uses
 //   cell          fill behind every row (keeps text readable on busy artwork)
 //   sel, sep      row highlight color and separator color
@@ -182,6 +182,16 @@ static NSDictionary *FXSpecAt(NSInteger index) {
       @{@"font": @"Didot", @"fontBold": @"Didot-Bold",
         @"bg": @"vinyl", @"tint": K(1, .78, .45, .22), @"cell": K(0, 0, 0, .3), @"sel": K(.95, .75, .35, .22), @"sep": K(1, .9, .7, .1),
         @"mini": @"flat", @"miniFill": K(.05, .045, .045, .97), @"miniEdge": K(.95, .75, .35, .6)},
+
+      // 32 Christmas: Cochin, a moonlit night over snowy pines, a lit tree, snow falling, Santa crossing the moon
+      @{@"font": @"Cochin", @"fontBold": @"Cochin-Bold", @"fscale": @1.06,
+        @"bg": @"xmas", @"tint": K(1, .84, .45, 1), @"cell": K(0, 0, 0, .25), @"sel": K(.95, .32, .35, .25), @"sep": K(1, 1, 1, .08),
+        @"mini": @"flat", @"miniFill": K(.04, .08, .14, .97), @"miniEdge": K(.95, .32, .35, .6)},
+
+      // 33 Halloween: Copperplate, a harvest moon behind a dead tree, a graveyard, jack-o'-lanterns, bats and fog
+      @{@"font": @"Copperplate", @"fontBold": @"Copperplate-Bold", @"fontLight": @"Copperplate-Light",
+        @"bg": @"spooky", @"tint": K(1, .6, .15, 1), @"cell": K(0, 0, 0, .38), @"sel": K(1, .55, .1, .25), @"sep": K(1, .7, .4, .08),
+        @"mini": @"flat", @"miniFill": K(.07, .03, .09, .97), @"miniTop": K(1, .55, .1, 1)},
     ];
   });
   NSInteger i = MAX(0, MIN((NSInteger)specs.count - 1, index));
@@ -226,6 +236,8 @@ static NSDictionary *IconSpec(void) {
     @{@"w": @0.8, @"sharp": @NO, @"fx": @"", @"tiles": @"grad"}, // Snowfall
     @{@"w": @0.9, @"sharp": @NO, @"fx": @"glow", @"tiles": @"grad"}, // Fireflies
     @{@"w": @1.0, @"sharp": @NO, @"fx": @"", @"tiles": @"flat"}, // Vinyl
+    @{@"w": @1.0, @"sharp": @NO, @"fx": @"glow", @"tiles": @"gloss"}, // Christmas
+    @{@"w": @1.15, @"sharp": @YES, @"fx": @"glow", @"tiles": @"grad"}, // Halloween
   ]; });
   NSInteger i = [Theme index];
   return i >= 0 && i < (NSInteger)specs.count ? specs[i] : specs.firstObject;
@@ -282,6 +294,172 @@ static void Stars(CGContextRef c, CGFloat W, CGFloat H, int n, uint32_t seed) {
 }
 
 static UIColor *Fade(UIColor *col, CGFloat k) { return [col colorWithAlphaComponent:MIN(1, CGColorGetAlpha(col.CGColor) * k)]; }
+
+// ---- Christmas and Halloween scenery. dev/theme-preview draws the same shapes in a browser, to try changes quickly. ----
+#define PMV(x, y) CGContextMoveToPoint(c, (x), (y))
+#define PLN(x, y) CGContextAddLineToPoint(c, (x), (y))
+#define PQD(qx, qy, x, y) CGContextAddQuadCurveToPoint(c, (qx), (qy), (x), (y))
+#define POV(x, y, w, h) CGContextAddEllipseInRect(c, CGRectMake((x), (y), (w), (h)))
+static void FillWith(CGContextRef c, UIColor *col) { [col setFill]; CGContextFillPath(c); }
+static void StrokeWith(CGContextRef c, UIColor *col, CGFloat w) {
+  [col setStroke]; CGContextSetLineWidth(c, w); CGContextSetLineCap(c, kCGLineCapRound); CGContextSetLineJoin(c, kCGLineJoinRound); CGContextStrokePath(c);
+}
+
+// Christmas: the edges of the far ridge, the moonlit snowfield and the near drift.
+static CGFloat XRidge(CGFloat x, CGFloat W, CGFloat H) { return H * .74 + 10 * sin(x / W * 1.6 * M_PI + .5) + 5 * sin(x / W * 5 * M_PI); }
+static CGFloat XField(CGFloat x, CGFloat W, CGFloat H) { return H * .815 + 7 * sin(x / W * 1.3 * M_PI + 2.2); }
+static CGFloat XDrift(CGFloat x, CGFloat W, CGFloat H) { return H * .9 + 6 * sin(x / W * 2.1 * M_PI + .7); }
+// A snowy pine: ragged tiers, each with a rim of snow along its top edges (the tier drawn in snow, then again a little lower in green-black).
+static void Pine(CGContextRef c, CGFloat x, CGFloat baseY, CGFloat h, UIColor *dark, UIColor *snow, uint32_t seed) {
+  uint32_t s = seed; const int tiers = 7;
+  for (int pass = 0; pass < 2; pass++) for (int t = 0; t < tiers; t++) {
+    CGFloat f = t / (CGFloat)(tiers - 1), ty = baseY - h + h * f * .82, tw = h * (.05 + f * .27), th = h * (.2 + f * .06);
+    CGFloat droop = th * .25, dy = pass ? 1.6 : 0, jit = (Rnd(&s) - .5) * tw * .12;
+    PMV(x, ty + dy); PQD(x + tw * .5, ty + th * .45 + dy, x + tw + jit, ty + th + droop * .2 + dy);
+    PLN(x + tw * .55, ty + th * .82 + dy); PLN(x + tw * .3, ty + th + dy * .5); PLN(x - tw * .3, ty + th + dy * .5); PLN(x - tw * .55, ty + th * .82 + dy);
+    PLN(x - tw - jit, ty + th + droop * .2 + dy); PQD(x - tw * .5, ty + th * .45 + dy, x, ty + dy); CGContextClosePath(c);
+    FillWith(c, pass ? dark : snow);
+  }
+  CGContextAddRect(c, CGRectMake(x - h * .025, baseY - h * .08, h * .05, h * .1)); FillWith(c, dark);
+}
+// The lights on the big tree: one string wound round it in a spiral, a bulb every few points along it, each a random color
+// (never the same twice in a row). depth is 1 in front and falls toward 0 round the back; bulbs hidden behind the tree are left
+// out. The string ends after a full sweep across the front, so the bottom row is complete. Fills up to 120; returns how many.
+static int XmasLights(CGFloat W, CGFloat H, CGPoint *pts, CGFloat *depth, int *kinds) {
+  CGFloat x = W * .2, baseY = H * .835, h = H * .3, top = baseY - h, turns = 5.33, along = 0, next = 0, px = 0, py = 0;
+  uint32_t s = 311; int n = 0, k = 0;
+  for (int i = 0; i <= 900 && n < 120; i++) {
+    CGFloat u = .06 + .94 * i / 900.0, r = h * (.03 + u * .3) * .66, th = u * turns * 2 * M_PI;
+    CGFloat lx = x + r * sin(th), ly = top + u * h * .95 + r * .16 * cos(th);
+    if (i) along += hypot(lx - px, ly - py);
+    px = lx; py = ly;
+    if (along < next) continue;
+    next = along + 8 + Rnd(&s) * 4;
+    CGFloat d = (cos(th) + 1) / 2;
+    if (d < .22) continue;
+    k = (k + 1 + (int)floor(Rnd(&s) * 3)) % 4;
+    CGFloat jx = (Rnd(&s) - .5) * 1.4, jy = (Rnd(&s) - .5) * 1.4;
+    pts[n] = CGPointMake(lx + jx, ly + jy); depth[n] = d; kinds[n] = k; n++;
+  }
+  return n;
+}
+static UIColor *XmasLightColor(int k) {   // red, amber, green, blue
+  switch (k) { case 0: return K(1, .28, .22, 1); case 1: return K(1, .68, .22, 1); case 2: return K(.3, .85, .42, 1); default: return K(.32, .55, 1, 1); }
+}
+static UIColor *BulbCore(UIColor *col) {   // the hot middle of a bulb: its color pushed toward white
+  CGFloat r, g, b, a; [col getRed:&r green:&g blue:&b alpha:&a];
+  return K(MIN(1, r + .45), MIN(1, g + .45), MIN(1, b + .45), a);
+}
+
+// Santa's sleigh and team in silhouette, 136 x 40 points, flying right. Frame 0: the reindeer's legs stretched out, 1: tucked in.
+static void Reindeer(CGContextRef c, CGFloat x, CGFloat y, int f, BOOL rudolph) {
+  UIColor *ink = K(.02, .035, .07, 1);
+  POV(x - 7, y - 3.5, 14, 7); FillWith(c, ink);
+  PMV(x + 3.5, y - 2); PLN(x + 9, y - 8.5); PLN(x + 11.5, y - 7.2); PLN(x + 7, y + .5); CGContextClosePath(c); FillWith(c, ink);
+  POV(x + 9, y - 10, 6, 3); FillWith(c, ink);
+  PMV(x - 6.5, y - 2.2); PLN(x - 9.5, y - 4.2); PLN(x - 7, y); CGContextClosePath(c); FillWith(c, ink);
+  PMV(x + 10, y - 9.6); PQD(x + 8, y - 14, x + 4.5, y - 15.2);
+  PMV(x + 8.4, y - 12.6); PLN(x + 9.6, y - 15.6);
+  PMV(x + 6.6, y - 14.4); PLN(x + 6.2, y - 16.8);
+  StrokeWith(c, ink, .8);
+  if (f == 0) {
+    PMV(x + 5, y + 2); PLN(x + 10, y + 4.5); PLN(x + 14, y + 5);
+    PMV(x + 3.5, y + 2.5); PLN(x + 8, y + 6.5); PLN(x + 11.5, y + 7.5);
+    PMV(x - 5, y + 2); PLN(x - 10, y + 4.5); PLN(x - 14.5, y + 6);
+    PMV(x - 4, y + 2.5); PLN(x - 8.5, y + 6.5); PLN(x - 12, y + 9);
+  } else {
+    PMV(x + 5, y + 2); PLN(x + 7.5, y + 6.5); PLN(x + 4.5, y + 9);
+    PMV(x + 3.5, y + 2.5); PLN(x + 5, y + 7.5); PLN(x + 2, y + 9.5);
+    PMV(x - 5, y + 2); PLN(x - 2.5, y + 7); PLN(x - 6, y + 9.5);
+    PMV(x - 4, y + 2.5); PLN(x - 1.5, y + 7.5); PLN(x - 4, y + 10);
+  }
+  StrokeWith(c, ink, 1.3);
+  if (rudolph) { Glow(c, CGPointMake(x + 15, y - 8.6), 0, 6, K(1, .2, .15, .85)); POV(x + 13.8, y - 9.8, 2.4, 2.4); FillWith(c, K(1, .25, .2, 1)); }
+}
+static void SantaFrame(CGContextRef c, int f) {
+  UIColor *ink = K(.02, .035, .07, 1);
+  POV(7, 10, 15, 15); FillWith(c, ink);                                                    // the sack
+  PMV(13, 11); PLN(15, 6); PLN(17, 11); CGContextClosePath(c); FillWith(c, ink);
+  POV(19, 11, 14, 19); FillWith(c, ink);                                                   // Santa
+  POV(24.5, 5.5, 8, 8); FillWith(c, ink);                                                  // his head
+  PMV(24.5, 8); PLN(32.5, 7.2); PQD(30, 1, 22, 2.4); PQD(24.5, 4.5, 24.5, 8); CGContextClosePath(c); FillWith(c, ink);   // hat
+  POV(20.4, .8, 3.2, 3.2); FillWith(c, ink);
+  PMV(4, 17); PLN(8, 29); PLN(42, 29);                                                     // the sleigh, curling up at the front
+  PQD(50, 28.5, 52, 21); PQD(53, 15.5, 58, 16.5); PQD(54.5, 18, 55.5, 22);
+  PQD(54, 33, 43, 34); PLN(10, 34); PQD(3.5, 33, 3, 24); PQD(2.5, 17, 4, 17); CGContextClosePath(c); FillWith(c, ink);
+  PMV(30, 16); PLN(38, 14); StrokeWith(c, ink, 2.2);                                       // his arm, holding the reins
+  PMV(13, 34); PLN(13, 38.5); PMV(37, 34); PLN(37, 38.5); PMV(2, 38.5); PLN(46, 38.5); PQD(56, 38.5, 57, 32); StrokeWith(c, ink, 1.5);
+  const CGFloat xs[] = {70, 88, 106, 124}, ys[] = {24, 22.8, 21.6, 20.4};
+  PMV(38, 14); PQD(52, 22, xs[0] + 2, ys[0] - 2); for (int i = 1; i < 4; i++) PLN(xs[i] + 2, ys[i] - 2); StrokeWith(c, ink, .6);
+  for (int i = 0; i < 4; i++) Reindeer(c, xs[i], ys[i], (f + i) % 2, i == 3);
+}
+
+// Halloween: the ground line, the ink everything is cut from, and where the jack-o'-lanterns sit (x and radius, parts of the width).
+static CGFloat HGround(CGFloat x, CGFloat W, CGFloat H) { return H * .8 + 8 * sin(x / W * 1.8 * M_PI + .6) + 4 * sin(x / W * 6 * M_PI); }
+static UIColor *HInk(void) { return K(.025, .008, .035, 1); }
+static const CGFloat Lanterns[2][2] = {{.29, .075}, {.79, .056}};
+static CGPoint LanternAt(int i, CGFloat W, CGFloat H, CGFloat *r) { CGFloat x = W * Lanterns[i][0]; *r = W * Lanterns[i][1]; return CGPointMake(x, HGround(x, W, H) + *r * .45); }
+// A bare, crooked branch and everything growing off it, leaning a little toward the moon.
+static void Branch(CGContextRef c, CGPoint a, CGFloat ang, CGFloat len, CGFloat w, int depth, uint32_t *s) {
+  CGPoint b = CGPointMake(a.x + cos(ang) * len, a.y + sin(ang) * len);
+  CGFloat qx = (a.x + b.x) / 2 + (Rnd(s) - .5) * len * .35, qy = (a.y + b.y) / 2 + (Rnd(s) - .5) * len * .35;
+  PMV(a.x, a.y); PQD(qx, qy, b.x, b.y); StrokeWith(c, HInk(), w);
+  if (depth <= 0) return;
+  int kids = 2 + (Rnd(s) < .4 ? 1 : 0);
+  for (int k = 0; k < kids; k++) {
+    CGFloat spread = (k - (kids - 1) / 2.0) * .62 + (Rnd(s) - .5) * .4 + .08;
+    Branch(c, b, ang + spread, len * (.64 + Rnd(s) * .16), w * .64, depth - 1, s);
+  }
+}
+static void LanternFace(CGContextRef c, CGFloat x, CGFloat y, CGFloat r, CGFloat h) {
+  for (int e = -1; e <= 1; e += 2) { PMV(x + e * r * .14, y - h * .08); PLN(x + e * r * .52, y - h * .16); PLN(x + e * r * .3, y - h * .5); CGContextClosePath(c); }
+  PMV(x - r * .08, y + h * .1); PLN(x + r * .08, y + h * .1); PLN(x, y - h * .06); CGContextClosePath(c);
+  PMV(x - r * .62, y + h * .16);                                                          // a wide grin with two square teeth
+  PQD(x, y + h * .42, x + r * .62, y + h * .16);
+  PQD(x + r * .5, y + h * .62, x + r * .16, y + h * .66);
+  PLN(x + r * .16, y + h * .48); PLN(x + r * .02, y + h * .5); PLN(x + r * .02, y + h * .68);
+  PLN(x - r * .2, y + h * .68);
+  PLN(x - r * .2, y + h * .5); PLN(x - r * .34, y + h * .48); PLN(x - r * .34, y + h * .64);
+  PQD(x - r * .56, y + h * .56, x - r * .62, y + h * .16); CGContextClosePath(c);
+}
+// A jack-o'-lantern in silhouette: only the carved face glows. The moving layer adds a flickering light over the face.
+static void Lantern(CGContextRef c, CGFloat x, CGFloat y, CGFloat r, BOOL live) {
+  CGFloat h = r * .8; UIColor *body = K(.1, .035, .03, 1);
+  if (!live) Glow(c, CGPointMake(x, y), 0, r * 2.6, K(1, .48, .12, .28));
+  POV(x - r, y - h, r * 1.15, h * 2); FillWith(c, body);
+  POV(x - r * .15, y - h, r * 1.15, h * 2); FillWith(c, body);
+  POV(x - r * .62, y - h * 1.03, r * 1.24, h * 2.06); FillWith(c, body);
+  CGContextSaveGState(c); POV(x - r, y - h * 1.03, r * 2, h * 2.06); CGContextClip(c);
+  Glow(c, CGPointMake(x + r * .5, y - h * .9), 0, r * 1.1, K(1, .55, .25, .32));          // moonlight catching the top
+  CGContextRestoreGState(c);
+  PMV(x - r * .32, y - h * .95); PQD(x - r * .42, y, x - r * .32, y + h * .95);
+  PMV(x + r * .32, y - h * .95); PQD(x + r * .42, y, x + r * .32, y + h * .95); StrokeWith(c, K(.05, .015, .015, 1), MAX(1, r * .05));
+  PMV(x - r * .06, y - h * .92); PQD(x - r * .02, y - h * 1.25, x + r * .16, y - h * 1.32); PLN(x + r * .18, y - h * 1.18);
+  PQD(x + r * .06, y - h * 1.12, x + r * .08, y - h * .92); CGContextClosePath(c); FillWith(c, K(.08, .06, .03, 1));   // stem
+  CGContextSaveGState(c); LanternFace(c, x, y, r, h); CGContextClip(c);
+  [K(1, .52, .1, 1) setFill]; CGContextFillRect(c, CGRectMake(x - r, y - h, r * 2, h * 2));
+  Glow(c, CGPointMake(x, y + h * .05), 0, r * .85, K(1, .93, .6, 1));
+  CGContextRestoreGState(c);
+}
+// A bat, about 2s wide, centered on (x, y). Frame 0 wings up, 1 level, 2 down.
+static const CGFloat BatPts[3][13][2] = {
+  {{0, -.1}, {.05, -.3}, {.1, -.13}, {.3, -.42}, {.62, -.72}, {1, -.8}, {.82, -.5}, {.7, -.42}, {.58, -.44}, {.46, -.22}, {.3, -.2}, {.16, -.02}, {0, .3}},
+  {{0, -.1}, {.05, -.3}, {.1, -.13}, {.35, -.32}, {.75, -.42}, {1, -.2}, {.82, -.08}, {.7, .06}, {.56, -.02}, {.42, .1}, {.28, .02}, {.14, .06}, {0, .3}},
+  {{0, -.1}, {.05, -.3}, {.1, -.13}, {.34, -.06}, {.66, .12}, {.94, .42}, {.74, .32}, {.64, .44}, {.52, .26}, {.4, .34}, {.28, .18}, {.14, .12}, {0, .3}},
+};
+static void BatShape(CGContextRef c, CGFloat x, CGFloat y, CGFloat s, int f) {
+  for (int i = 0; i < 13; i++) { if (i) PLN(x + BatPts[f][i][0] * s, y + BatPts[f][i][1] * s); else PMV(x + BatPts[f][i][0] * s, y + BatPts[f][i][1] * s); }
+  for (int i = 11; i > 0; i--) PLN(x - BatPts[f][i][0] * s, y + BatPts[f][i][1] * s);
+  CGContextClosePath(c);
+}
+// A thin cloud: three soft, stretched puffs.
+static void Wisp(CGContextRef c, CGFloat x, CGFloat y, CGFloat r, UIColor *col) {
+  const CGFloat parts[3][3] = {{-1.6, .25, .7}, {0, 0, 1}, {1.9, -.2, .6}};
+  for (int i = 0; i < 3; i++) {
+    CGContextSaveGState(c); CGContextTranslateCTM(c, x + parts[i][0] * r * 2, y + parts[i][1] * r); CGContextScaleCTM(c, 4, 1);
+    Glow(c, CGPointZero, 0, r * parts[i][2], Fade(col, .7)); CGContextRestoreGState(c);
+  }
+}
 
 #pragma mark - Background artwork
 
@@ -620,6 +798,101 @@ static UIImage *RenderBG(NSString *style, NSDictionary *fx, UIColor *base, CGSiz
     }
     Grain(c, W, H, 2500, .05, 141);
     Vignette(c, W, H, .45);
+
+  } else if ([style isEqualToString:@"xmas"]) {                // Christmas: a moonlit night, snowy pines, a lit tree
+    const CGFloat L3[] = {0, .48, .8};
+    LinearGrad(c, CGPointMake(0, 0), CGPointMake(0, H), @[K(.015, .03, .07, 1), base, K(.13, .21, .28, 1)], L3);
+    CGPoint mo = CGPointMake(W * .72, H * .17); CGFloat mr = W * .12;
+    Glow(c, mo, 0, W * 1.05, K(.6, .75, 1, .13));
+    Stars(c, W, H * .62, 85, 201);
+    Glow(c, mo, mr, mr * 2.8, K(.85, .92, 1, .2));
+    CGContextSaveGState(c); POV(mo.x - mr, mo.y - mr, mr * 2, mr * 2); CGContextClip(c);   // the moon, softly shaded
+    [K(.97, .96, .92, 1) setFill]; CGContextFillRect(c, CGRectMake(mo.x - mr, mo.y - mr, mr * 2, mr * 2));
+    Glow(c, CGPointMake(mo.x - mr * .3, mo.y - mr * .1), 0, mr * .38, K(.8, .82, .87, .45));
+    Glow(c, CGPointMake(mo.x + mr * .25, mo.y + mr * .3), 0, mr * .3, K(.82, .84, .9, .4));
+    Glow(c, CGPointMake(mo.x + mr * .1, mo.y - mr * .45), 0, mr * .2, K(.84, .86, .9, .35));
+    Glow(c, CGPointMake(mo.x + mr * .55, mo.y + mr * .55), 0, mr * 1.4, K(.55, .62, .76, .5));
+    CGContextRestoreGState(c);
+    UIColor *ridge = K(.075, .13, .19, 1);                       // the far ridge and a row of little pines
+    PMV(0, H); for (CGFloat x = 0; x <= W; x += 4) PLN(x, XRidge(x, W, H)); PLN(W, H); FillWith(c, ridge);
+    uint32_t s = 211;
+    for (CGFloat x = -6; x < W + 6; x += 6 + Rnd(&s) * 11) {
+      CGFloat h = 7 + Rnd(&s) * 13, y = XRidge(x, W, H) + 2;
+      PMV(x, y - h); PLN(x + h * .28, y); PLN(x - h * .28, y); FillWith(c, ridge);
+    }
+    CGContextSaveGState(c);                                       // the moonlit snowfield
+    PMV(0, H); for (CGFloat x = 0; x <= W; x += 4) PLN(x, XField(x, W, H)); PLN(W, H); CGContextClosePath(c); CGContextClip(c);
+    LinearGrad(c, CGPointMake(0, H * .8), CGPointMake(0, H), @[K(.24, .32, .43, 1), K(.1, .15, .22, 1)], NULL);
+    CGContextRestoreGState(c);
+    UIColor *dark = K(.015, .035, .06, 1), *snow = K(.62, .72, .85, .5);   // a stand of pines with the lit tree in it, two on the right
+    Pine(c, W * -.03, XField(0, W, H) + 6, H * .22, dark, snow, 221);
+    Pine(c, W * .33, XField(W * .33, W, H) + 4, H * .15, dark, snow, 223);
+    Pine(c, W * .2, H * .835, H * .3, dark, snow, 225);
+    Pine(c, W * .9, XField(W * .9, W, H) + 8, H * .2, dark, snow, 227);
+    Pine(c, W * 1.02, XField(W, W, H) + 6, H * .27, dark, snow, 229);
+    CGContextSaveGState(c);                                       // the near drift
+    PMV(0, H); for (CGFloat x = 0; x <= W; x += 4) PLN(x, XDrift(x, W, H)); PLN(W, H); CGContextClosePath(c); CGContextClip(c);
+    LinearGrad(c, CGPointMake(0, H * .89), CGPointMake(0, H), @[K(.34, .42, .55, 1), K(.16, .21, .3, 1)], NULL);
+    CGContextRestoreGState(c);
+    Glow(c, CGPointMake(W * .2, H * .835 - H * .3 * .45), 0, H * .3 * .5, K(1, .7, .35, .09));   // the lights' spill on the branches
+    CGPoint lp[120]; CGFloat ld[120]; int lk[120], ln = XmasLights(W, H, lp, ld, lk);   // the bulbs (the moving layer adds their glow)
+    for (int i = 0; i < ln; i++) {
+      UIColor *lc = XmasLightColor(lk[i]); CGFloat d = ld[i], r = .5 + d * .55;
+      if (!live) Glow(c, lp[i], 0, 2.5 + d * 4, Fade(lc, .3 + d * .4));
+      [Fade(BulbCore(lc), live ? .2 + d * .3 : .35 + d * .65) setFill]; CGContextFillEllipseInRect(c, CGRectMake(lp[i].x - r, lp[i].y - r, r * 2, r * 2));
+    }
+    CGPoint st = CGPointMake(W * .2, H * .835 - H * .3 + 1);   // the top of the tree: one bright point with a faint four-way glint
+    Glow(c, st, 0, 12, K(1, .85, .55, .45));
+    PMV(st.x - 7, st.y); PLN(st.x + 7, st.y); PMV(st.x, st.y - 8); PLN(st.x, st.y + 6); StrokeWith(c, K(1, .9, .7, .45), .6);
+    [K(1, .97, .88, 1) setFill]; CGContextFillEllipseInRect(c, CGRectMake(st.x - 1.5, st.y - 1.5, 3, 3));
+    uint32_t f = 231;
+    for (int i = 0; i < 80 && !live; i++) {
+      CGFloat x = Rnd(&f) * W, y = Rnd(&f) * H, r = .6 + Rnd(&f) * 1.5;
+      [K(1, 1, 1, .25 + Rnd(&f) * .5) setFill]; CGContextFillEllipseInRect(c, CGRectMake(x - r, y - r, r * 2, r * 2));
+    }
+    Vignette(c, W, H, .35);
+
+  } else if ([style isEqualToString:@"spooky"]) {              // Halloween: a harvest moon behind a dead tree, a graveyard on the hill, jack-o'-lanterns, fog
+    const CGFloat L4[] = {0, .4, .7, .82};
+    LinearGrad(c, CGPointMake(0, 0), CGPointMake(0, H), @[K(.02, .008, .05, 1), base, K(.2, .07, .12, 1), K(.42, .16, .1, 1)], L4);
+    Stars(c, W, H * .5, 55, 301);
+    CGPoint mo = CGPointMake(W * .63, H * .3); CGFloat mr = W * .22;
+    Glow(c, mo, mr, W * 1.15, K(1, .5, .2, .2));
+    Glow(c, mo, mr, mr * 1.7, K(1, .68, .32, .3));
+    CGContextSaveGState(c); POV(mo.x - mr, mo.y - mr, mr * 2, mr * 2); CGContextClip(c);
+    [K(.95, .56, .22, 1) setFill]; CGContextFillRect(c, CGRectMake(mo.x - mr, mo.y - mr, mr * 2, mr * 2));
+    Glow(c, CGPointMake(mo.x - mr * .3, mo.y - mr * .35), 0, mr * 1.3, K(1, .9, .62, 1));
+    const CGFloat maria[5][4] = {{-.28, .12, .34, .35}, {.3, -.18, .26, .3}, {.12, .4, .22, .3}, {-.05, -.45, .16, .25}, {.45, .3, .14, .25}};
+    for (int i = 0; i < 5; i++) Glow(c, CGPointMake(mo.x + maria[i][0] * mr, mo.y + maria[i][1] * mr), 0, maria[i][2] * mr, K(.86, .48, .2, maria[i][3]));
+    CGContextRestoreGState(c);
+    if (!live) { Wisp(c, mo.x - mr * .2, mo.y + mr * .38, mr * .2, K(.09, .03, .09, .8)); Wisp(c, mo.x + mr * .55, mo.y - mr * .2, mr * .12, K(.09, .03, .09, .7)); }
+    uint32_t s = 311; CGFloat bx = W * .1, by = HGround(W * .1, W, H) + 4, top = H * .5; UIColor *ink = HInk();
+    PMV(bx - 20, by + 6); PQD(bx - 9, by - 6, bx - 7, by - 40); PQD(bx - 4, top + 40, bx + 2, top); PLN(bx + 8, top + 2);   // the trunk
+    PQD(bx + 7, top + 50, bx + 9, by - 30); PQD(bx + 11, by - 6, bx + 24, by + 6); CGContextClosePath(c); FillWith(c, ink);
+    Branch(c, CGPointMake(bx + 5, top + 1), -M_PI_2 + .35, H * .13, 7, 5, &s);
+    Branch(c, CGPointMake(bx + 2, top + 2), -M_PI_2 - .3, H * .1, 5.5, 4, &s);
+    Branch(c, CGPointMake(bx + 7, top + 60), -.55, H * .1, 4.5, 4, &s);
+    Branch(c, CGPointMake(bx - 5, top + 80), -M_PI + .45, H * .06, 3.5, 3, &s);
+    PMV(0, H); for (CGFloat x = 0; x <= W; x += 4) PLN(x, HGround(x, W, H)); PLN(W, H); FillWith(c, ink);   // the hill
+    const CGFloat graves[3][4] = {{.47, 15, 23, -.08}, {.555, 11, 16, .1}, {.93, 14, 21, .06}};
+    for (int i = 0; i < 3; i++) {
+      CGFloat x = W * graves[i][0], gw = graves[i][1], gh = graves[i][2], y = HGround(x, W, H) + 4;
+      CGContextSaveGState(c); CGContextTranslateCTM(c, x, y); CGContextRotateCTM(c, graves[i][3]);
+      CGContextAddRect(c, CGRectMake(-gw / 2, -gh + gw / 2, gw, gh - gw / 2)); FillWith(c, ink);
+      POV(-gw / 2, -gh, gw, gw); FillWith(c, ink); CGContextRestoreGState(c);
+    }
+    CGFloat crx = W * .67, cry = HGround(crx, W, H) + 3;
+    CGContextSaveGState(c); CGContextTranslateCTM(c, crx, cry); CGContextRotateCTM(c, -.05);
+    CGContextAddRect(c, CGRectMake(-2, -28, 4, 28)); CGContextAddRect(c, CGRectMake(-7.5, -22, 15, 4)); FillWith(c, ink); CGContextRestoreGState(c);
+    const CGFloat FL[] = {0, .55, 1};                              // low fog over the ground
+    LinearGrad(c, CGPointMake(0, H * .72), CGPointMake(0, H * .9), @[K(.55, .42, .62, 0), K(.55, .42, .62, .13), K(.55, .42, .62, 0)], FL);
+    for (int i = 0; i < 2; i++) { CGFloat r; CGPoint m = LanternAt(i, W, H, &r); Lantern(c, m.x, m.y, r, live); }
+    uint32_t b = 321;
+    for (int i = 0; i < 5 && !live; i++) {
+      CGFloat x = mo.x + (Rnd(&b) - .5) * mr * 2.6, y = mo.y + (Rnd(&b) - .5) * mr * 1.8, sz = 6 + Rnd(&b) * 7;
+      BatShape(c, x, y, sz, i % 3); FillWith(c, ink);
+    }
+    Vignette(c, W, H, .42);
   }
 
   UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
@@ -1328,6 +1601,97 @@ static void LiveFX(CALayer *L, NSString *st, NSDictionary *fx, CGSize sz, BOOL o
       [sh addAnimation:Loop(@"opacity", @.6, @1, 3, YES) forKey:@"glint"];
     }
     if (!overlay) GrainFlicker(L, sz, .04, 1500);
+
+  } else if ([st isEqualToString:@"xmas"]) {                  // Christmas: the tree's lights shimmer, the star glows, snow falls, Santa crosses the moon
+    CGPoint mo = CGPointMake(W * .72, H * .17);
+    Orb(L, mo, W * .5, 1, K(.8, .9, 1, .14), CGVectorMake(0, 0), 7);
+    Twinkles(L, CGRectMake(0, 0, W, H * .6), 22, K(1, 1, 1, 1), 205);
+    uint32_t s = 207;
+    if (!overlay) {
+      NSMutableArray *lit = [NSMutableArray array];             // one glowing bulb per color; small bulbs (round the back) dimmer
+      for (int k = 0; k < 4; k++) {
+        UIColor *col = XmasLightColor(k);
+        [lit addObject:DrawImage(CGSizeMake(16, 16), 0, ^(CGContextRef c) { Glow(c, CGPointMake(8, 8), 0, 8, Fade(col, .8)); [BulbCore(col) setFill]; CGContextFillEllipseInRect(c, CGRectMake(6, 6, 4, 4)); })];
+      }
+      CGPoint lp[120]; CGFloat ld[120]; int lk[120], ln = XmasLights(W, H, lp, ld, lk);
+      for (int i = 0; i < ln; i++) {
+        CGFloat d = ld[i], sz = 4 + d * 5;
+        CALayer *b = [CALayer layer]; b.contents = (__bridge id)CG(lit[lk[i]]); b.bounds = CGRectMake(0, 0, sz, sz); b.position = lp[i]; [L addSublayer:b];
+        CFTimeInterval dur = 1.6 + Rnd(&s) * 2.4;                // each one shimmers softly on its own slow clock
+        CABasicAnimation *sh = Loop(@"opacity", @(.45 + .3 * d), @(.6 + .4 * d), dur, YES); sh.timeOffset = Rnd(&s) * dur * 2;
+        [b addAnimation:sh forKey:@"shimmer"];
+      }
+      Orb(L, CGPointMake(W * .2, H * .835 - H * .3 + 1), 16, 1, K(1, .85, .5, .6), CGVectorMake(0, 0), 2.6);   // the star
+    }
+    for (int layer = 0; layer < 3; layer++) {                 // snow in three depths
+      CGFloat r0 = layer == 0 ? .8 : layer == 1 ? 1.5 : 2.6, a0 = layer == 0 ? .45 : layer == 1 ? .7 : .85;
+      UIImage *flake = DrawImage(CGSizeMake(r0 * 4, r0 * 4), 0, ^(CGContextRef c) { Glow(c, CGPointMake(r0 * 2, r0 * 2), r0 * .6, r0 * 2, K(1, 1, 1, a0)); [K(1, 1, 1, a0) setFill]; CGContextFillEllipseInRect(c, CGRectMake(r0, r0, r0 * 2, r0 * 2)); });
+      int n = layer == 0 ? 40 : layer == 1 ? 24 : 10;
+      for (int i = 0; i < n; i++) {
+        CGFloat x = Rnd(&s) * W, speed = (layer == 0 ? 14 : layer == 1 ? 24 : 38) * (.8 + Rnd(&s) * .4);
+        CALayer *f = [CALayer layer]; f.contents = (__bridge id)CG(flake); f.bounds = CGRectMake(0, 0, r0 * 4, r0 * 4); [L addSublayer:f];
+        Along(f, Sway(CGPointMake(x, -8), CGPointMake(x + (Rnd(&s) - .5) * 60, H + 8), 8 + Rnd(&s) * 16, 1 + Rnd(&s) * 2, Rnd(&s) * 6), (H + 16) / speed, Rnd(&s));
+      }
+    }
+    if (!overlay) {                                             // every half minute Santa's sleigh crosses the moon, the reindeer galloping
+      CGFloat sc = MIN(1.15, W / 300);
+      NSMutableArray *frames = [NSMutableArray array];
+      for (int f = 0; f < 2; f++) [frames addObject:(__bridge id)CG(DrawImage(CGSizeMake(136, 40), 0, ^(CGContextRef c) { SantaFrame(c, f); }))];
+      CALayer *santa = [CALayer layer]; santa.contents = frames[0]; santa.bounds = CGRectMake(0, 0, 136 * sc, 40 * sc);
+      santa.transform = CATransform3DMakeRotation(-.12, 0, 0, 1); santa.position = CGPointMake(-200, -200); [L addSublayer:santa];
+      CAKeyframeAnimation *gallop = Keys(@"contents", frames, nil, .36); gallop.calculationMode = kCAAnimationDiscrete;
+      [santa addAnimation:gallop forKey:@"gallop"];
+      CGFloat x0 = -80 * sc, x1 = W + 80 * sc, y0 = H * .29, y1 = H * .06;
+      NSMutableArray *pts = [NSMutableArray arrayWithObject:P(x0, y0)]; NSMutableArray *times = [NSMutableArray arrayWithObject:@0];
+      for (int i = 0; i <= 36; i++) {
+        CGFloat q = i / 36.0;
+        [pts addObject:P(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q - 16 * sin(q * M_PI) + 3 * sin(q * M_PI * 12))];
+        [times addObject:@(.7 + .3 * q)];
+      }
+      CAKeyframeAnimation *fly = Keys(@"position", pts, times, 30); fly.timeOffset = 30 * .58;   // the first pass comes a few seconds in
+      [santa addAnimation:fly forKey:@"fly"];
+    }
+
+  } else if ([st isEqualToString:@"spooky"]) {                // Halloween: the moon glows, clouds drift across it, the lanterns flicker, fog creeps, bats flap past
+    CGPoint mo = CGPointMake(W * .63, H * .3); CGFloat mr = W * .22;
+    Orb(L, mo, W * .7, 1, K(1, .55, .2, .16), CGVectorMake(0, 0), 8);
+    if (!overlay) {
+      const CGFloat clouds[3][4] = {{.38, .2, 70, 0}, {-.2, .12, 95, .45}, {.75, .17, 120, .7}};
+      for (int i = 0; i < 3; i++) {
+        CGFloat r = clouds[i][1] * mr;
+        UIImage *wisp = DrawImage(CGSizeMake(r * 18, r * 3), 0, ^(CGContextRef c) { Wisp(c, r * 9, r * 1.5, r, K(.09, .03, .09, .78)); });
+        CALayer *w = [CALayer layer]; w.contents = (__bridge id)CG(wisp); w.bounds = CGRectMake(0, 0, r * 18, r * 3);
+        w.position = CGPointMake(-W * .4, mo.y + clouds[i][0] * mr); [L addSublayer:w];
+        CABasicAnimation *drift = Loop(@"position.x", @(-W * .4), @(W * 1.4), clouds[i][2], NO); drift.timeOffset = clouds[i][3] * clouds[i][2];
+        [w addAnimation:drift forKey:@"drift"];
+      }
+      for (int i = 0; i < 2; i++) { CGFloat r; CGPoint m = LanternAt(i, W, H, &r); Flicker(Orb(L, m, r * 2.4, 1, K(1, .5, .12, .35), CGVectorMake(0, 0), 3), 1.1 + i * .5); }
+      UIImage *fog = DrawImage(CGSizeMake(W, 90), 0, ^(CGContextRef c) {
+        uint32_t fs = 171;
+        for (int i = 0; i < 9; i++) {
+          CGContextSaveGState(c); CGContextTranslateCTM(c, Rnd(&fs) * W, 45 + (Rnd(&fs) - .5) * 26); CGContextScaleCTM(c, 3, 1);
+          Glow(c, CGPointZero, 0, 18 + Rnd(&fs) * 14, K(.72, .6, .82, .11)); CGContextRestoreGState(c);
+        }
+      });
+      for (int k = 0; k < 2; k++) {                             // two banks of fog drifting opposite ways, each two copies wide so it never ends
+        CAReplicatorLayer *r = [CAReplicatorLayer layer]; r.instanceCount = 2; r.instanceTransform = CATransform3DMakeTranslation(W, 0, 0);
+        r.frame = CGRectMake(k ? -W : 0, H * (.75 + k * .07), W * 2, 90); [L addSublayer:r];
+        CALayer *f = [CALayer layer]; f.contents = (__bridge id)CG(fog); f.frame = CGRectMake(0, 0, W, 90); [r addSublayer:f];
+        [r addAnimation:Loop(@"position.x", @(k ? 0 : W), @(k ? W : 0), 40 + k * 15, NO) forKey:@"creep"];
+      }
+    }
+    NSMutableArray *batFrames = [NSMutableArray array];        // bats: three wing positions, flipped through
+    for (int f = 0; f < 3; f++) [batFrames addObject:(__bridge id)CG(DrawImage(CGSizeMake(30, 26), 0, ^(CGContextRef c) { BatShape(c, 15, 14, 14, f); FillWith(c, HInk()); }))];
+    NSArray *flapFrames = @[batFrames[0], batFrames[1], batFrames[2], batFrames[1]];
+    uint32_t s = 331;
+    for (int i = 0; i < 6; i++) {
+      CGFloat sc = (7 + Rnd(&s) * 7) / 14, y0 = H * (.08 + Rnd(&s) * .4), y1 = H * (.08 + Rnd(&s) * .4); BOOL ltr = Rnd(&s) < .5;
+      CFTimeInterval dur = 9 + Rnd(&s) * 9; CGFloat ph = Rnd(&s), amp = 14 + Rnd(&s) * 22, waves = 2 + Rnd(&s) * 3;
+      CALayer *b = [CALayer layer]; b.contents = batFrames[1]; b.bounds = CGRectMake(0, 0, 30 * sc, 26 * sc); b.position = CGPointMake(-100, -100); [L addSublayer:b];
+      Along(b, Sway(CGPointMake(ltr ? -30 : W + 30, y0), CGPointMake(ltr ? W + 30 : -30, y1), amp, waves, Rnd(&s) * 6), dur, ph);
+      CAKeyframeAnimation *flap = Keys(@"contents", flapFrames, nil, .28); flap.calculationMode = kCAAnimationDiscrete; flap.timeOffset = Rnd(&s) * .28;
+      [b addAnimation:flap forKey:@"flap"];
+    }
   }
 }
 

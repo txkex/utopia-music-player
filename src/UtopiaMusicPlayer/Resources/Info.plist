@@ -5,8 +5,8 @@
 <key>CFBundleIdentifier</key><string>com.yourname.utopiamusicplayer</string>
 <key>CFBundleName</key><string>Utopia</string>
 <key>CFBundleDisplayName</key><string>Utopia</string>
-<key>CFBundleVersion</key><string>0.4.1</string>
-<key>CFBundleShortVersionString</key><string>0.4.1</string>
+<key>CFBundleVersion</key><string>0.4.2</string>
+<key>CFBundleShortVersionString</key><string>0.4.2</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 <key>LSRequiresIPhoneOS</key><true/>

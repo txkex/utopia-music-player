@@ -5,7 +5,7 @@
 # Utopia
 
 **A music player for your iPod touch.**<br>
-Your library, synced lyrics, an equalizer and 32 themes, with Jellyfin support built in.
+Your library, synced lyrics, an equalizer and 34 themes, with Jellyfin support built in.
 
 [![Release](https://img.shields.io/github/v/release/txkex/utopia-music-player?style=for-the-badge&color=fa456b&label=release)](https://github.com/txkex/utopia-music-player/releases/latest)
 [![iOS 12+](https://img.shields.io/badge/iOS-12%2B%20jailbroken-7c4dff?style=for-the-badge&logo=apple&logoColor=white)](#install)
@@ -116,7 +116,7 @@ Six of the 32, recorded on an iPod touch:
 </table>
 </div>
 
-**Plus 26 more:** Ember, Snowfall, Fireflies, Vinyl, Lo-Fi Rain, Sakura, Terminal, Aurora, Deep Sea, Frutiger Aero, Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, Zune, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome and Cassette. Themes named after a product are inspired by its style and not affiliated with it.
+**Plus 28 more:** Christmas, Halloween, Ember, Snowfall, Fireflies, Vinyl, Lo-Fi Rain, Sakura, Terminal, Aurora, Deep Sea, Frutiger Aero, Spotify, Apple Music, Amazon Music, Windows 95, SoundCloud, Pandora, Winamp, Windows XP, Zune, Commodore 64, Hi-Fi Receiver, Emo, Shoegaze, Sludge, Y2K Chrome and Cassette. Themes named after a product are inspired by its style and not affiliated with it.
 
 Animation turns off with **Settings > Theme > Animated backgrounds**, and on its own with Reduce Motion or Low Power Mode.
 
