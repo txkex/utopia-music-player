@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.7
+
+- **Sort albums by** Album Artist, Title or Artist (Settings). Artist sorts by the song's own artist, so compilations don't all land under Various Artists.
+- Songs on album pages show the artist under the title.
+- My Playlists comes before Smart Playlists.
+- Fixed the Downloads tab losing its name.
+
 ## 0.3.6
 
 - New package description in Sileo, Zebra and Cydia.

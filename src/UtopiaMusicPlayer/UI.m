@@ -811,8 +811,8 @@ static ListVC *AlbumDetail(Album *a) {
       }
       Row *r = [Row new]; NSInteger idx = i++;
       r.title = [NSString stringWithFormat:@"%ld  %@", (long)(t.number ?: idx + 1), t.title];
-      BOOL guest = t.artist.length && a.artist.length && ![t.artist isEqualToString:a.artist];
-      r.sub = guest ? [NSString stringWithFormat:@"%@ \u00B7 %@", t.artist, Dur(t.duration)] : Dur(t.duration); r.song = t;
+      NSString *who = t.artist.length ? t.artist : a.artist;
+      r.sub = who.length ? [NSString stringWithFormat:@"%@ \u00B7 %@", who, Dur(t.duration)] : Dur(t.duration); r.song = t;
       r.tap = ^(UIViewController *vc) { [[Player shared] playQueue:a.tracks index:idx]; };
       r.tracks = ^NSArray *{ return @[t]; };
       [rows addObject:r];
@@ -884,6 +884,12 @@ static Row *SongRow(Track *t, NSArray<Track *> *queue) {
   r.tracks = ^NSArray *{ return @[t]; };
   return r;
 }
+// What albums are sorted and lettered by (Settings > Sort albums by): 0 album artist, 1 title, 2 artist (the first song's).
+static NSString *AlbumSortName(Album *a, NSInteger mode) {
+  if (mode == 1) return a.title ?: @"";
+  if (mode == 2) { NSString *s = a.tracks.firstObject.artist; return s.length ? s : (a.artist ?: @""); }
+  return a.artist ?: @"";
+}
 static NSString *Letter(NSString *s) {
   NSString *c = s.length ? [[s substringToIndex:1] stringByFoldingWithOptions:NSDiacriticInsensitiveSearch locale:nil].uppercaseString : @"#";
   unichar u = c.length ? [c characterAtIndex:0] : '#'; return (u >= 'A' && u <= 'Z') ? c : @"#";
@@ -922,10 +928,10 @@ static NSArray<Album *> *DLAlbums(NSArray<Track *> *tracks) {
     al.title = f.album.length ? f.album : @"Unknown Album"; al.artist = DLArtist(f); al.tracks = tr;
     [out addObject:al];
   }
-  BOOL byTitle = [Settings intFor:@"albumSort"] == 1;   // same order as the Albums tab
+  NSInteger mode = [Settings intFor:@"albumSort"];   // same order as the Albums tab
   [out sortUsingComparator:^NSComparisonResult(Album *a, Album *b) {
-    NSComparisonResult r = byTitle ? [a.title localizedCaseInsensitiveCompare:b.title] : [a.artist localizedCaseInsensitiveCompare:b.artist];
-    return r != NSOrderedSame ? r : (byTitle ? [a.artist localizedCaseInsensitiveCompare:b.artist] : [a.title localizedCaseInsensitiveCompare:b.title]);
+    NSComparisonResult r = [AlbumSortName(a, mode) localizedCaseInsensitiveCompare:AlbumSortName(b, mode)];
+    return r != NSOrderedSame ? r : (mode == 1 ? [a.artist localizedCaseInsensitiveCompare:b.artist] : [a.title localizedCaseInsensitiveCompare:b.title]);
   }];
   return out;
 }
@@ -1307,7 +1313,7 @@ static ListVC *PlaylistsRoot(void) {
     }
     if (!rows.count) { Row *none = [Row new]; none.title = @"No playlists yet"; none.sub = @"Tap New to make one"; [rows addObject:none]; }
     NSMutableArray *smart = [NSMutableArray array]; for (NSInteger k = 0; k < SmartCount; k++) [smart addObject:SmartRow(k)];
-    return @[S(@"Smart Playlists", smart), S(@"My Playlists", rows)];
+    return @[S(@"My Playlists", rows), S(@"Smart Playlists", smart)];
   };
   return v;
 }
@@ -1549,10 +1555,10 @@ static ListVC *PlaylistsRoot(void) {
   _albums = self.source ? self.source() : [Library shared].albums;
   NSArray<Album *> *albums = _albums;
   _empty.text = albums.count ? nil : (self.emptyText ?: ([Library shared].status ?: @"No albums yet"));
-  BOOL byTitle = [Settings intFor:@"albumSort"] == 1;
+  NSInteger mode = [Settings intFor:@"albumSort"];
   NSMutableArray *ls = [NSMutableArray array], *fi = [NSMutableArray array]; NSMutableSet *seen = [NSMutableSet set];
   for (NSUInteger i = 0; i < albums.count; i++) {
-    NSString *L = Letter(byTitle ? albums[i].title : albums[i].artist);
+    NSString *L = Letter(AlbumSortName(albums[i], mode));
     if ([seen containsObject:L]) continue; [seen addObject:L]; [ls addObject:L]; [fi addObject:@(i)];
   }
   _letters = ls; _first = fi;
@@ -1621,8 +1627,8 @@ static ListVC *PlaylistsRoot(void) {
     ListVC *l = [ListVC new]; l.indexed = YES; l.emptyText = @"No albums yet";
     Library *lib = [Library shared];
     l.build = ^NSArray *(NSString *q) {
-      BOOL byTitle = [Settings intFor:@"albumSort"] == 1;
-      return Grouped(lib.albums, ^NSString *(id x) { Album *a = x; return byTitle ? a.title : a.artist; }, ^Row *(id x) { return AlbumRow(x); });
+      NSInteger mode = [Settings intFor:@"albumSort"];
+      return Grouped(lib.albums, ^NSString *(id x) { return AlbumSortName(x, mode); }, ^Row *(id x) { return AlbumRow(x); });
     };
     return l;
   }
@@ -1712,7 +1718,7 @@ static ListVC *DLListPage(NSInteger mode) {
 }
 @end
 
-UIViewController *MakeDownloadsScreen(BOOL root) { DownloadsVC *v = [DownloadsVC new]; v.root = root; return v; }
+UIViewController *MakeDownloadsScreen(BOOL root) { DownloadsVC *v = [DownloadsVC new]; v.root = root; v.title = @"Downloads"; return v; }
 
 #pragma mark - Up Next (the queue)
 

@@ -1,6 +1,6 @@
 Package: com.txkex.utopia
 Name: Utopia
-Version: 0.3.6
+Version: 0.3.7
 Architecture: iphoneos-arm
 Description: Music player for your iPod library and Jellyfin, with equalizer, lyrics, playlists, listening stats and animated themes.
 Maintainer: txkex

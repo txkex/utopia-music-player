@@ -13,7 +13,7 @@ NSString *const SettingsChangedNotification = @"SettingsChanged";
     @"source": @0,          // 0 on this device, 1 Jellyfin, 2 both
     @"dupeMode": @1,       // when both are on and a song exists in both: 0 show both, 1 keep this iPod's copy, 2 keep Jellyfin's copy
     @"albumView": @0,       // 0 grid, 1 list, 2 cover flow
-    @"albumSort": @0,       // 0 by artist, 1 by title
+    @"albumSort": @0,       // 0 by album artist, 1 by title, 2 by artist
     @"onlineInfo": @YES,    // look up album covers and years online when the song file and Jellyfin have none
     @"onlineLyrics": @YES,  // look lyrics up on LRCLIB when the song has none
     @"streamQuality": @0,   // Jellyfin playback quality: 0 original, 1 320 kbps, 2 256 kbps, 3 128 kbps
@@ -399,8 +399,8 @@ static SRow *Info(NSString *t, NSString *d) { SRow *r = [SRow new]; r.text = t; 
       [vc pick:@"Now Playing background" options:@[@"Album art", @"Theme"] current:[Settings intFor:@"npBackground"] key:@"npBackground"]; }),
     Nav(@"Album view", @[@"Grid", @"List", @"Cover Flow"][MAX(0, MIN(2, [Settings intFor:@"albumView"]))], ^(SettingsVC *vc) {
       [vc pick:@"Album view" options:@[@"Grid", @"List", @"Cover Flow"] current:[Settings intFor:@"albumView"] key:@"albumView"]; }),
-    Nav(@"Sort albums by", [Settings intFor:@"albumSort"] == 1 ? @"Title" : @"Artist", ^(SettingsVC *vc) {
-      [vc pick:@"Sort albums by" options:@[@"Artist", @"Title"] current:[Settings intFor:@"albumSort"] key:@"albumSort"]; }),
+    Nav(@"Sort albums by", @[@"Album Artist", @"Title", @"Artist"][MAX(0, MIN(2, [Settings intFor:@"albumSort"]))], ^(SettingsVC *vc) {
+      [vc pick:@"Sort albums by" options:@[@"Album Artist", @"Title", @"Artist"] current:[Settings intFor:@"albumSort"] key:@"albumSort"]; }),
   ]}];
 
   NSInteger src = MAX(0, MIN(2, [Settings intFor:@"source"]));

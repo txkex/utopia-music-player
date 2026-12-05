@@ -348,6 +348,10 @@ static NSString *Sig(Track *t) { return Fold([NSString stringWithFormat:@"%@|%@|
     [albums sortUsingComparator:^NSComparisonResult(Album *x, Album *y) {
       NSComparisonResult byArtist = [x.artist localizedCaseInsensitiveCompare:y.artist], byTitle = [x.title localizedCaseInsensitiveCompare:y.title];
       if (sortMode == 1) return byTitle != NSOrderedSame ? byTitle : byArtist;
+      if (sortMode == 2) { // by the first song's artist rather than the album artist
+        NSString *a = x.tracks.firstObject.artist.length ? x.tracks.firstObject.artist : x.artist, *b = y.tracks.firstObject.artist.length ? y.tracks.firstObject.artist : y.artist;
+        NSComparisonResult r = [(a ?: @"") localizedCaseInsensitiveCompare:(b ?: @"")]; return r != NSOrderedSame ? r : byTitle;
+      }
       return byArtist != NSOrderedSame ? byArtist : byTitle;
     }];
     NSMutableDictionary *ga = [NSMutableDictionary dictionary];
