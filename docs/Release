@@ -6,14 +6,14 @@ Codename: ios
 Architectures: iphoneos-arm
 Components: main
 Description: Utopia music player for jailbroken iOS 12+
-Date: Sat, 05 Dec 2026 04:33:34 +0000
+Date: Tue, 15 Dec 2026 21:48:31 +0000
 MD5Sum:
- 6c737e0304fe7ffeaae2177da0a96161 9069 Packages
- cde7f4ec7625a7a8f39bd10717e12874 1744 Packages.gz
- 31bd31f279b099215a97aee92846ad95 1917 Packages.bz2
- e68c3a1a40de28639dd09c6df9766beb 1640 Packages.xz
+ e0c68320644d5c06f3a6b4584a7cc863 9816 Packages
+ a87363f8b4343f675469d24a6d7ac9a5 1852 Packages.gz
+ 02bda9a5f9ae2ca17abe4726d54d3a0e 2022 Packages.bz2
+ 71d202a35a9b0bbf8a65ddf6a0988fe8 1728 Packages.xz
 SHA256:
- 92b80993a628538717e0d9b780f3248590f053e06651f641d221bde509942efa 9069 Packages
- 29f11c046256ca23aa0a368b707c48dc3880511f232fcf11ae762c7dfc2836a1 1744 Packages.gz
- 1ea294b809da4c8ee43a947be4d6210f68f27c036aa025aad048f6822d8714d5 1917 Packages.bz2
- 062b0db9df715e943a0ce5ed814e84370ffa9888c27b5b30fa7465a6dfefbea2 1640 Packages.xz
+ a1de20bef31f466d5128dc3e6b37a004d44fb28adc5686e28f7322328186d4be 9816 Packages
+ e517d5da86bc70cb542fc1e35b9dd4f3224bb93dbda2ce5b53a5abb662102215 1852 Packages.gz
+ 99f37b2f35894d6c7b867ae8cc4af5b436ce05ceeeb1d64d038c4979f543ddfb 2022 Packages.bz2
+ 1524abc6f55988a1f8df5d16769acbc3416b3ee1a349e81cf83cf40da08a5b50 1728 Packages.xz
