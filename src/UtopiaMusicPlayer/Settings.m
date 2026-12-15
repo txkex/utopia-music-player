@@ -425,7 +425,7 @@ static SRow *Info(NSString *t, NSString *d) { SRow *r = [SRow new]; r.text = t; 
     [vc pick:@"Hide duplicates" options:@[@"Off (show both)", @"Keep the iPod copy", @"Keep the Jellyfin copy"] current:[Settings intFor:@"dupeMode"] key:@"dupeMode"]; })];
   [libRows addObject:Switch(@"Find missing covers online", @"onlineInfo")];
   [libRows addObject:Switch(@"Find lyrics online", @"onlineLyrics")];
-  [libRows addObject:Switch(@"Get lyrics & covers ahead", @"prefetchLocal")];
+  [libRows addObject:Switch(@"Auto get local lyrics & cover", @"prefetchLocal")];
   NSString *note = lib.note ?: lib.status;
   [secs addObject:note.length ? @{@"title": @"Library", @"rows": libRows, @"footer": note} : @{@"title": @"Library", @"rows": libRows}];
 

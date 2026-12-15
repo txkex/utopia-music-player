@@ -432,7 +432,7 @@ static void NumbersFromFile(NSURL *url, NSInteger *disc, NSInteger *number) {
 
 #pragma mark Getting lyrics and covers ahead
 
-// With Settings > Library > "Get lyrics & covers ahead" on, every song on this iPod has its lyrics (and its album's missing cover
+// With Settings > Library > "Auto get local lyrics & cover" on, every song on this iPod has its lyrics (and its album's missing cover
 // and year) looked up in the background, one song at a time with a pause between, so they're ready when it plays. Each song is
 // done once: the finished ones are listed in Caches/prefetched.txt and skipped next launch. Lookups follow the "Find ... online" switches.
 static NSString *PrefetchDonePath(void) {

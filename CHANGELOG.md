@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.5
+
+- Renamed the background lyrics setting to "Auto get local lyrics & cover" (Settings > Library).
+
 ## 0.4.4
 
 - Songs synced from iTunes without their track or disc numbers now get them from the song file's own tags, so albums play in the right order.
