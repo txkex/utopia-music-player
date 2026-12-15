@@ -156,6 +156,7 @@ static NSString *Sig(Track *t) { return Fold([NSString stringWithFormat:@"%@|%@|
   BOOL _localLoaded, _jfLoaded, _launchChecked, _syncing;
   NSString *_syncText, *_syncError; NSTimeInterval _lastSync;
   NSMutableArray<JFDone> *_waiters; // reloads waiting for a first-ever sync (nothing saved yet)
+  NSInteger _prefetchGen;           // bumped to stop the background lookups (see "Getting lyrics and covers ahead")
 }
 + (instancetype)shared {
   static Library *s; static dispatch_once_t t;
@@ -170,6 +171,7 @@ static NSString *Sig(Track *t) { return Fold([NSString stringWithFormat:@"%@|%@|
 - (void)settingChanged:(NSNotification *)n {
   NSString *k = n.userInfo[@"key"];
   if ([@[@"source", @"dupeMode", @"albumSort"] containsObject:k]) [self reload];
+  if ([@[@"prefetchLocal", @"onlineLyrics", @"onlineInfo"] containsObject:k]) [self startPrefetch];
 }
 - (Track *)trackForUID:(NSString *)uid {
   if (!uid) return nil;
@@ -367,8 +369,65 @@ static NSString *Sig(Track *t) { return Fold([NSString stringWithFormat:@"%@|%@|
       if (tracks.count) self->_status = nil;
       self->_songs = songs; self->_albums = albums; self->_artists = artists; self->_byId = byId;
       [[NSNotificationCenter defaultCenter] postNotificationName:LibraryChangedNotification object:nil];
+      [self startPrefetch];
     });
   });
+}
+
+#pragma mark Getting lyrics and covers ahead
+
+// With Settings > Library > "Get lyrics & covers ahead" on, every song on this iPod has its lyrics (and its album's missing cover
+// and year) looked up in the background, one song at a time with a pause between, so they're ready when it plays. Each song is
+// done once: the finished ones are listed in Caches/prefetched.txt and skipped next launch. Lookups follow the "Find ... online" switches.
+static NSString *PrefetchDonePath(void) {
+  return [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"prefetched.txt"];
+}
+static void MarkPrefetched(NSString *uid) {
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    @synchronized ([Library class]) {
+      NSFileHandle *h = [NSFileHandle fileHandleForWritingAtPath:PrefetchDonePath()];
+      if (!h) { [[NSFileManager defaultManager] createFileAtPath:PrefetchDonePath() contents:nil attributes:nil]; h = [NSFileHandle fileHandleForWritingAtPath:PrefetchDonePath()]; }
+      [h seekToEndOfFile]; [h writeData:[[uid stringByAppendingString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding]]; [h closeFile];
+    }
+  });
+}
+- (void)startPrefetch {
+  NSInteger g = ++_prefetchGen;
+  BOOL lyr = [Settings boolFor:@"onlineLyrics"], info = [OnlineInfo enabled];
+  if (![Settings boolFor:@"prefetchLocal"] || (!lyr && !info)) return;
+  NSMutableArray<Track *> *list = [NSMutableArray array];
+  for (Track *t in _songs) if (!t.itemId.length && t.uid.length) [list addObject:t];
+  if (!list.count) return;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    NSString *s = [NSString stringWithContentsOfFile:PrefetchDonePath() encoding:NSUTF8StringEncoding error:nil] ?: @"";
+    NSMutableSet *done = [NSMutableSet setWithArray:[s componentsSeparatedByString:@"\n"]];
+    dispatch_async(dispatch_get_main_queue(), ^{ [self prefetch:list at:0 done:done albums:[NSMutableSet set] gen:g lyrics:lyr info:info]; });
+  });
+}
+- (void)prefetch:(NSArray<Track *> *)list at:(NSUInteger)i done:(NSMutableSet *)done albums:(NSMutableSet *)albums gen:(NSInteger)g lyrics:(BOOL)lyr info:(BOOL)info {
+  while (i < list.count && [done containsObject:list[i].uid]) i++;
+  if (g != _prefetchGen || i >= list.count) return;
+  Track *t = list[i];
+  __weak Library *ws = self;
+  void (^next)(void) = ^{
+    [done addObject:t.uid]; MarkPrefetched(t.uid);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      [ws prefetch:list at:i + 1 done:done albums:albums gen:g lyrics:lyr info:info];
+    });
+  };
+  void (^lyrics)(void) = ^{ if (lyr) [Lyrics fetchFor:t done:^(Lyrics *l) { next(); }]; else next(); };
+  BOOL firstOfAlbum = info && t.key.length && ![albums containsObject:t.key];
+  if (!firstOfAlbum) { lyrics(); return; }
+  [albums addObject:t.key];
+  void (^cover)(void) = ^{   // only when the song file has no cover of its own
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+      BOOL own = t.artwork && [t.artwork imageWithSize:CGSizeMake(8, 8)];
+      dispatch_async(dispatch_get_main_queue(), ^{
+        if (own || t.artURL) lyrics(); else [[OnlineInfo shared] coverFor:t px:64 done:^(UIImage *img) { lyrics(); }];
+      });
+    });
+  };
+  if (t.year <= 0) [[OnlineInfo shared] yearFor:t done:^(NSInteger y) { cover(); }]; else cover();
 }
 
 #pragma mark Jellyfin sign-in

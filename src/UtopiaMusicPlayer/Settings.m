@@ -16,6 +16,7 @@ NSString *const SettingsChangedNotification = @"SettingsChanged";
     @"albumSort": @0,       // 0 by album artist, 1 by title, 2 by artist
     @"onlineInfo": @YES,    // look up album covers and years online when the song file and Jellyfin have none
     @"onlineLyrics": @YES,  // look lyrics up on LRCLIB when the song has none
+    @"prefetchLocal": @YES, // look up every on-device song's lyrics and missing covers in the background, ahead of playing them
     @"streamQuality": @0,   // Jellyfin playback quality: 0 original, 1 320 kbps, 2 256 kbps, 3 128 kbps
     @"downloadQuality": @0, // same choices, used when saving songs to this iPod
     @"syncOnLaunch": @YES,  // refresh the saved Jellyfin song list from the server every time the app starts
@@ -424,6 +425,7 @@ static SRow *Info(NSString *t, NSString *d) { SRow *r = [SRow new]; r.text = t; 
     [vc pick:@"Hide duplicates" options:@[@"Off (show both)", @"Keep the iPod copy", @"Keep the Jellyfin copy"] current:[Settings intFor:@"dupeMode"] key:@"dupeMode"]; })];
   [libRows addObject:Switch(@"Find missing covers online", @"onlineInfo")];
   [libRows addObject:Switch(@"Find lyrics online", @"onlineLyrics")];
+  [libRows addObject:Switch(@"Get lyrics & covers ahead", @"prefetchLocal")];
   NSString *note = lib.note ?: lib.status;
   [secs addObject:note.length ? @{@"title": @"Library", @"rows": libRows, @"footer": note} : @{@"title": @"Library", @"rows": libRows}];
 

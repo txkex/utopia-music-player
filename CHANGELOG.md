@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- **Get lyrics & covers ahead** (Settings > Library, on by default): Utopia looks up every on-device song's lyrics, and its album's missing cover and year, in the background, so they're ready before you play it. Each song is done once.
+
 ## 0.4.2
 
 - **2 new themes (34 in all):** Christmas (a moonlit night over snowy pines, a tree wrapped in colored lights, snow falling, and Santa's sleigh crossing the moon every half minute) and Halloween (a harvest moon behind a dead tree, a graveyard on the hill, glowing jack-o'-lanterns, bats flapping past and drifting fog).
