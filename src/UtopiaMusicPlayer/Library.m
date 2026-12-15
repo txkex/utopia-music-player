@@ -140,7 +140,8 @@ typedef void (^JFDone)(NSArray<Track *> *tracks, NSString *err);
 
 static NSArray *SortTracks(NSArray<Track *> *a) {
   return [a sortedArrayUsingComparator:^NSComparisonResult(Track *x, Track *y) {
-    if (x.disc != y.disc) return x.disc < y.disc ? NSOrderedAscending : NSOrderedDescending;
+    NSInteger dx = MAX(1, x.disc), dy = MAX(1, y.disc);   // no disc number = disc 1
+    if (dx != dy) return dx < dy ? NSOrderedAscending : NSOrderedDescending;
     if (x.number != y.number) return x.number < y.number ? NSOrderedAscending : NSOrderedDescending;
     return [x.title localizedCaseInsensitiveCompare:y.title];
   }];
@@ -192,12 +193,62 @@ static NSString *Sig(Track *t) { return Fold([NSString stringWithFormat:@"%@|%@|
 }
 - (void)postSync { [[NSNotificationCenter defaultCenter] postNotificationName:LibrarySyncNotification object:nil]; }
 
+#pragma mark Track numbers from the song files
+
+// iTunes sometimes syncs songs without their track and disc numbers even though the files have them. For those songs the numbers
+// are read from the file's own tags (once, in the background) and kept in Caches/track-numbers.json: uid -> [disc, number],
+// [0, 0] when the file had none either.
+static NSString *NumbersPath(void) {
+  return [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"track-numbers.json"];
+}
+static NSDictionary *SavedNumbers(void) {
+  NSData *d = [NSData dataWithContentsOfFile:NumbersPath()];
+  id j = d ? [NSJSONSerialization JSONObjectWithData:d options:0 error:nil] : nil;
+  return [j isKindOfClass:NSDictionary.class] ? j : @{};
+}
+// "3/12" or "3" -> 3
+static NSInteger LeadingNumber(id v) { return [v isKindOfClass:NSString.class] || [v isKindOfClass:NSNumber.class] ? [v integerValue] : 0; }
+// iTunes-style tags keep "track 3 of 12" as 8 bytes: 0, 0, 0, 3, 0, 12, 0, 0.
+static NSInteger PairNumber(id v) {
+  if ([v isKindOfClass:NSData.class] && [(NSData *)v length] >= 4) { const uint8_t *b = [(NSData *)v bytes]; return b[2] << 8 | b[3]; }
+  return LeadingNumber(v);
+}
+static void NumbersFromFile(NSURL *url, NSInteger *disc, NSInteger *number) {
+  *disc = 0; *number = 0;
+  AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:nil];
+  for (NSString *fmt in asset.availableMetadataFormats) {
+    for (AVMetadataItem *m in [asset metadataForFormat:fmt]) {
+      NSString *id_ = m.identifier; id v = m.value;
+      if ([id_ isEqualToString:AVMetadataIdentifieriTunesMetadataTrackNumber]) { if (!*number) *number = PairNumber(v); }
+      else if ([id_ isEqualToString:AVMetadataIdentifierID3MetadataTrackNumber]) { if (!*number) *number = LeadingNumber(m.stringValue ?: v); }
+      else if ([id_ isEqualToString:AVMetadataIdentifieriTunesMetadataDiscNumber]) { if (!*disc) *disc = PairNumber(v); }
+      else if ([id_ isEqualToString:AVMetadataIdentifierID3MetadataPartOfASet]) { if (!*disc) *disc = LeadingNumber(m.stringValue ?: v); }
+    }
+  }
+}
+// Reads the numbers for songs that came without any, saves them, and reloads once if any were found.
+- (void)fillNumbersFor:(NSArray<Track *> *)missing {
+  if (!missing.count) return;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    NSMutableDictionary *saved = [SavedNumbers() mutableCopy]; BOOL found = NO;
+    for (Track *t in missing) {
+      @autoreleasepool {
+        NSInteger d, n; NumbersFromFile(t.url, &d, &n);
+        saved[t.uid] = @[@(d), @(n)]; if (n) found = YES;
+      }
+    }
+    [[NSJSONSerialization dataWithJSONObject:saved options:0 error:nil] writeToFile:NumbersPath() atomically:YES];
+    if (found) dispatch_async(dispatch_get_main_queue(), ^{ [self reload]; });
+  });
+}
+
 // Reads the on-device music library. done runs on main.
 - (void)loadLocal:(void (^)(NSArray<Track *> *tracks, NSString *err))done {
   [MPMediaLibrary requestAuthorization:^(MPMediaLibraryAuthorizationStatus s) {
     if (s != MPMediaLibraryAuthorizationStatusAuthorized) { dispatch_async(dispatch_get_main_queue(), ^{ done(nil, @"Allow Music access in Settings."); }); return; }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-      NSMutableArray *a = [NSMutableArray array];
+      NSMutableArray *a = [NSMutableArray array], *missing = [NSMutableArray array];
+      NSDictionary *saved = SavedNumbers();
       for (MPMediaItem *m in [MPMediaQuery songsQuery].items) {
         if (!m.assetURL) continue; // cloud-only or protected items can't be played here
         Track *t = [Track new];
@@ -210,9 +261,14 @@ static NSString *Sig(Track *t) { return Fold([NSString stringWithFormat:@"%@|%@|
         if ([rel isKindOfClass:NSDate.class]) t.year = [[NSCalendar currentCalendar] component:NSCalendarUnitYear fromDate:rel];
         t.key = [NSString stringWithFormat:@"%@|%@", t.album, t.albumArtist];
         t.quality = m.assetURL.pathExtension.length ? m.assetURL.pathExtension.uppercaseString : nil; // MP3, M4A, WAV, AIFF...
+        if (!t.number) {                                     // synced without numbers: use the ones read from the file
+          NSArray *s = saved[t.uid];
+          if ([s isKindOfClass:NSArray.class] && s.count == 2) { if (!t.disc) t.disc = [s[0] integerValue]; t.number = [s[1] integerValue]; }
+          else [missing addObject:t];
+        }
         [a addObject:t];
       }
-      dispatch_async(dispatch_get_main_queue(), ^{ done(a, nil); });
+      dispatch_async(dispatch_get_main_queue(), ^{ done(a, nil); [self fillNumbersFor:missing]; });
     });
   }];
 }

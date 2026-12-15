@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4
+
+- Songs synced from iTunes without their track or disc numbers now get them from the song file's own tags, so albums play in the right order.
+- Songs with no disc number sort as disc 1 instead of jumping ahead of the rest of the album.
+
 ## 0.4.3
 
 - **Get lyrics & covers ahead** (Settings > Library, on by default): Utopia looks up every on-device song's lyrics, and its album's missing cover and year, in the background, so they're ready before you play it. Each song is done once.
