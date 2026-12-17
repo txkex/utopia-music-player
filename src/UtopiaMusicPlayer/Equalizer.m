@@ -119,9 +119,9 @@ static NSString *const kEqOn = @"eqOn", *const kEqPre = @"eqPre", *const kEqPres
   return s;
 }
 + (NSArray<NSString *> *)presetNames {
-  return @[@"Flat", @"Bass Boost", @"Bass Reducer", @"Treble Boost", @"Vocal", @"Rock", @"Pop", @"Jazz", @"Classical", @"Electronic", @"Hip-Hop", @"Acoustic", @"Loudness"];
+  return @[@"Flat", @"Bass Boost", @"Bass Reducer", @"Treble Boost", @"Vocal", @"Rock", @"Pop", @"Jazz", @"Classical", @"Electronic", @"Hip-Hop", @"Acoustic", @"Loudness", @"Metal"];
 }
-static const float kPresets[13][EQ_BANDS] = {
+static const float kPresets[14][EQ_BANDS] = {
   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
   { 6, 5, 4, 2, 1, 0, 0, 0, 0, 0},
   {-6,-5,-4,-2,-1, 0, 0, 0, 0, 0},
@@ -135,6 +135,7 @@ static const float kPresets[13][EQ_BANDS] = {
   { 5, 4, 1, 3,-1,-1, 1,-1, 2, 3},
   { 4, 4, 3, 1, 2, 2, 3, 3, 3, 2},
   { 5, 3, 0, 0,-1, 0, 0,-1, 3, 5},
+  { 5, 4, 2, 0,-2,-2, 1, 3, 4, 3},   // Metal: tight low end, scooped low mids, guitar bite at 2-4k, cymbal air
 };
 + (float)frequency:(int)b { return kFreq[b]; }
 - (void)load {
@@ -164,7 +165,7 @@ static const float kPresets[13][EQ_BANDS] = {
 - (float)gain:(int)b { return _g[b]; }
 - (void)setGain:(float)db band:(int)b { _g[b] = MAX(-12, MIN(12, db)); _preset = -1; [self changed]; }
 - (void)applyPreset:(NSInteger)i {
-  if (i < 0 || i >= 13) return;
+  if (i < 0 || i >= 14) return;
   for (int b = 0; b < EQ_BANDS; b++) _g[b] = kPresets[i][b];
   _preset = i; [self changed];
 }
