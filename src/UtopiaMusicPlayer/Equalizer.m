@@ -156,7 +156,10 @@ static const float kPresets[13][EQ_BANDS] = {
   [d setBool:_enabled forKey:kEqOn]; [d setFloat:_preamp forKey:kEqPre]; [d setInteger:_preset forKey:kEqPreset]; [d setObject:a forKey:kEqGains];
 }
 - (void)changed { [self push]; [self save]; }
-- (void)setEnabled:(BOOL)e { _enabled = e; [self changed]; }
+- (void)setEnabled:(BOOL)e {
+  BOOL was = _enabled; _enabled = e; [self changed];
+  if (was != e) [[Player shared] equalizerToggled];   // put the EQ on (or take it off) the songs already loaded
+}
 - (void)setPreamp:(float)p { _preamp = MAX(-12, MIN(12, p)); [self changed]; }
 - (float)gain:(int)b { return _g[b]; }
 - (void)setGain:(float)db band:(int)b { _g[b] = MAX(-12, MIN(12, db)); _preset = -1; [self changed]; }
@@ -170,8 +173,10 @@ static const float kPresets[13][EQ_BANDS] = {
   *preamp = _preamp; *enabled = _enabled;
 }
 
+// Only while the EQ is on. With the EQ in the sound path, iOS's audio service has to ask this app for every chunk of sound, and on
+// some iPods it gave up as soon as the screen locked, which stopped the music. With the EQ off nothing is attached, so iOS plays the song by itself.
 + (void)attachToItem:(AVPlayerItem *)item asset:(AVURLAsset *)asset {
-  [Eq shared]; // make sure the saved settings are loaded before the first song plays
+  if (![Eq shared].enabled) return; // also loads the saved settings before the first song plays
   [asset loadValuesAsynchronouslyForKeys:@[@"tracks"] completionHandler:^{
     if ([asset statusOfValueForKey:@"tracks" error:nil] != AVKeyValueStatusLoaded) return;
     AVAssetTrack *tr = [asset tracksWithMediaType:AVMediaTypeAudio].firstObject;

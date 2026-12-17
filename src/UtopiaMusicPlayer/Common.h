@@ -138,7 +138,7 @@ NSArray<NSString *> *QualityNames(void);        // @"Original", @"320 kbps", @"2
 - (void)applyPreset:(NSInteger)i;
 - (void)snapshotGains:(float *)gains preamp:(float *)preamp enabled:(BOOL *)enabled; // audio-thread safe copy
 // Attaches the EQ tap to the item once its audio track has loaded. Safe to call for every item.
-+ (void)attachToItem:(AVPlayerItem *)item asset:(AVURLAsset *)asset;
++ (void)attachToItem:(AVPlayerItem *)item asset:(AVURLAsset *)asset;   // does nothing while the EQ is off
 @end
 
 #pragma mark - Library
@@ -189,6 +189,7 @@ NSArray<NSString *> *QualityNames(void);        // @"Original", @"320 kbps", @"2
 - (BOOL)isFavorite:(Track *)t;
 - (void)toggleFavorite:(Track *)t;
 - (NSArray<NSString *> *)favoriteUIDs;                   // newest first
+- (void)equalizerToggled;                                          // Eq calls this when it is turned on or off
 @end
 
 #pragma mark - Playlist files (M3U / M3U8, PLS, XSPF, WPL, ASX, iTunes / Music XML)

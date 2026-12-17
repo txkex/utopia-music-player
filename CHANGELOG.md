@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.6
+
+- Fixed music stopping when the screen locks on some iPods. The equalizer is now only in the sound path while it's on.
+
 ## 0.4.5
 
 - Renamed the background lyrics setting to "Auto get local lyrics & cover" (Settings > Library).

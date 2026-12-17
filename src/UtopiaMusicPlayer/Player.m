@@ -121,7 +121,7 @@ static NSString *QueuePath(void) {
   AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:@{AVURLAssetPreferPreciseDurationAndTimingKey: @YES}];
   AVPlayerItem *item = [AVPlayerItem playerItemWithAsset:asset];
   item.audioTimePitchAlgorithm = @"Spectral"; // AVAudioTimePitchAlgorithmSpectral: other speeds keep the singer's pitch
-  [Eq attachToItem:item asset:asset];         // equalizer runs on every song, local or Jellyfin
+  [Eq attachToItem:item asset:asset];         // equalizer (when on), local or Jellyfin
   return item;
 }
 
@@ -318,6 +318,13 @@ static NSString *QueuePath(void) {
 - (void)songOver {
   NSInteger nx = [self indexAfter:_i];
   if (nx >= 0) [self load:nx]; else { [_p pause]; [_p removeAllItems]; _curItem = nil; [self publish]; } // end of the queue
+}
+- (void)equalizerToggled {
+  for (AVPlayerItem *it in @[_curItem ?: (id)NSNull.null, _nextItem ?: (id)NSNull.null]) {
+    if (![it isKindOfClass:AVPlayerItem.class]) continue;
+    if ([Eq shared].enabled) { if (!it.audioMix && [it.asset isKindOfClass:AVURLAsset.class]) [Eq attachToItem:it asset:(AVURLAsset *)it.asset]; }
+    else it.audioMix = nil;
+  }
 }
 - (void)failed:(NSNotification *)n {
   AVPlayerItem *it = n.object;
