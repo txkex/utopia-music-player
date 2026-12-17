@@ -131,7 +131,10 @@ NSArray<NSString *> *QualityNames(void);        // @"Original", @"320 kbps", @"2
 @property (nonatomic) float preamp;                 // dB, -12...+12
 @property (nonatomic) NSInteger preset;             // index into +presetNames, or -1 for custom
 @property (nonatomic, readonly) int version;        // bumps on every change so the audio thread rebuilds its filters
-+ (NSArray<NSString *> *)presetNames;
++ (NSArray<NSString *> *)presetNames;                // built-in presets, then your own
++ (NSInteger)builtInCount;                           // presets after this index are your own
+- (void)savePresetNamed:(NSString *)name;            // saves the current bands + preamp (same name = replaced), and selects it
+- (void)deletePreset:(NSInteger)i;                   // your own presets only
 + (float)frequency:(int)band;
 - (float)gain:(int)band;
 - (void)setGain:(float)db band:(int)band;           // marks the preset as custom

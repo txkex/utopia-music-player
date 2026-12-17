@@ -118,8 +118,21 @@ static NSString *const kEqOn = @"eqOn", *const kEqPre = @"eqPre", *const kEqPres
   dispatch_once(&t, ^{ s = [Eq new]; [s load]; });
   return s;
 }
-+ (NSArray<NSString *> *)presetNames {
+static NSArray<NSString *> *BuiltInNames(void) {
   return @[@"Flat", @"Bass Boost", @"Bass Reducer", @"Treble Boost", @"Vocal", @"Rock", @"Pop", @"Jazz", @"Classical", @"Electronic", @"Hip-Hop", @"Acoustic", @"Loudness", @"Metal"];
+}
+// Your own presets: [{name, gains (10 numbers), pre}], kept in the app's settings.
+static NSString *const kEqMine = @"eqMyPresets";
+static NSArray<NSDictionary *> *MyPresets(void) {
+  NSArray *a = [[NSUserDefaults standardUserDefaults] arrayForKey:kEqMine]; NSMutableArray *ok = [NSMutableArray array];
+  for (id p in a) if ([p isKindOfClass:NSDictionary.class] && [p[@"name"] isKindOfClass:NSString.class] && [p[@"gains"] isKindOfClass:NSArray.class] && [p[@"gains"] count] == EQ_BANDS) [ok addObject:p];
+  return ok;
+}
++ (NSInteger)builtInCount { return (NSInteger)BuiltInNames().count; }
++ (NSArray<NSString *> *)presetNames {
+  NSMutableArray *n = [BuiltInNames() mutableCopy];
+  for (NSDictionary *p in MyPresets()) [n addObject:p[@"name"]];
+  return n;
 }
 static const float kPresets[14][EQ_BANDS] = {
   { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -165,9 +178,35 @@ static const float kPresets[14][EQ_BANDS] = {
 - (float)gain:(int)b { return _g[b]; }
 - (void)setGain:(float)db band:(int)b { _g[b] = MAX(-12, MIN(12, db)); _preset = -1; [self changed]; }
 - (void)applyPreset:(NSInteger)i {
+  NSInteger nb = [Eq builtInCount];
+  if (i >= nb) {
+    NSArray *mine = MyPresets(); if (i - nb >= (NSInteger)mine.count) return;
+    NSDictionary *p = mine[i - nb];
+    for (int b = 0; b < EQ_BANDS; b++) _g[b] = MAX(-12, MIN(12, [p[@"gains"][b] floatValue]));
+    _preamp = MAX(-12, MIN(12, [p[@"pre"] floatValue]));
+    _preset = i; [self changed]; return;
+  }
   if (i < 0 || i >= 14) return;
   for (int b = 0; b < EQ_BANDS; b++) _g[b] = kPresets[i][b];
   _preset = i; [self changed];
+}
+- (void)savePresetNamed:(NSString *)name {
+  name = [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+  if (!name.length) return;
+  NSMutableArray *g = [NSMutableArray array]; for (int b = 0; b < EQ_BANDS; b++) [g addObject:@(_g[b])];
+  NSDictionary *p = @{@"name": name, @"gains": g, @"pre": @(_preamp)};
+  NSMutableArray *mine = [MyPresets() mutableCopy]; NSInteger at = -1;
+  for (NSUInteger k = 0; k < mine.count; k++) if ([mine[k][@"name"] caseInsensitiveCompare:name] == NSOrderedSame) { at = (NSInteger)k; break; }
+  if (at >= 0) mine[at] = p; else { [mine addObject:p]; at = (NSInteger)mine.count - 1; }
+  [[NSUserDefaults standardUserDefaults] setObject:mine forKey:kEqMine];
+  _preset = [Eq builtInCount] + at; [self changed];
+}
+- (void)deletePreset:(NSInteger)i {
+  NSInteger nb = [Eq builtInCount], k = i - nb;
+  NSMutableArray *mine = [MyPresets() mutableCopy]; if (k < 0 || k >= (NSInteger)mine.count) return;
+  [mine removeObjectAtIndex:k]; [[NSUserDefaults standardUserDefaults] setObject:mine forKey:kEqMine];
+  if (_preset == i) _preset = -1; else if (_preset > i) _preset--;   // the sound stays as it is; it just isn't a saved preset any more
+  [self changed];
 }
 - (void)snapshotGains:(float *)gains preamp:(float *)preamp enabled:(BOOL *)enabled {
   for (int i = 0; i < EQ_BANDS; i++) gains[i] = _g[i];

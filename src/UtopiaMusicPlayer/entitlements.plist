@@ -3,4 +3,6 @@
 <plist version="1.0"><dict>
 <key>platform-application</key><true/>
 <key>com.apple.private.security.container-required</key><false/>
+<key>com.apple.multitasking.unlimitedassertions</key><true/>
+<key>com.apple.backboard.client</key><true/>
 </dict></plist>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.8
+
+- Your own EQ presets: Save as Preset, pick them from the Preset list, delete them there too.
+- Music keeps playing on lock with the EQ on: Utopia asks iOS to keep it running while a song plays.
+
 ## 0.4.7
 
 - New Metal EQ preset.

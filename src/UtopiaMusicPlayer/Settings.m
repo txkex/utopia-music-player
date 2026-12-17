@@ -215,7 +215,7 @@ static void StyleHeaders(UIView *v) {
   self.navigationItem.largeTitleDisplayMode = UINavigationItemLargeTitleDisplayModeNever;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return 3; }
-- (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s { return s == 0 ? 3 : (s == 1 ? EQ_BANDS : 1); }
+- (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s { return s == 0 ? 3 : (s == 1 ? EQ_BANDS : 2); }
 - (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s { return s == 1 ? @"Bands" : nil; }
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s { return nil; }
 - (void)tableView:(UITableView *)tv willDisplayHeaderView:(UIView *)v forSection:(NSInteger)s { StyleHeaders(v); }
@@ -250,7 +250,7 @@ static NSString *DbText(float v) { return [NSString stringWithFormat:@"%+.1f dB"
     c.textLabel.text = @"Preset"; NSArray *n = [Eq presetNames];
     c.detailTextLabel.text = (eq.preset >= 0 && eq.preset < (NSInteger)n.count) ? n[eq.preset] : @"Custom"; c.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
   } else {
-    c.textLabel.text = @"Reset to Flat"; c.textLabel.textColor = ACCENT; c.textLabel.textAlignment = NSTextAlignmentCenter;
+    c.textLabel.text = ip.row == 0 ? @"Save as Preset…" : @"Reset to Flat"; c.textLabel.textColor = ACCENT; c.textLabel.textAlignment = NSTextAlignmentCenter;
   }
   return c;
 }
@@ -267,6 +267,7 @@ static NSString *DbText(float v) { return [NSString stringWithFormat:@"%+.1f dB"
 }
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
   [tv deselectRowAtIndexPath:ip animated:YES];
+  if (ip.section == 2 && ip.row == 0) { [self savePreset]; return; }
   if (ip.section == 2) { [[Eq shared] applyPreset:0]; [Eq shared].preamp = 0; [tv reloadData]; return; }
   if (!(ip.section == 0 && ip.row == 1)) return;
   UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Preset" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
@@ -277,6 +278,34 @@ static NSString *DbText(float v) { return [NSString stringWithFormat:@"%+.1f dB"
       [[Eq shared] applyPreset:(NSInteger)i]; if (![Eq shared].enabled) [Eq shared].enabled = YES; [tv reloadData];
     }]];
   }
+  if ((NSInteger)names.count > [Eq builtInCount])
+    [a addAction:[UIAlertAction actionWithTitle:@"Delete a Preset…" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) { [self deletePreset]; }]];
+  [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+  [self presentViewController:a animated:YES completion:nil];
+}
+// Saves the bands and preamp as they are now under a name of your own. The same name replaces that preset.
+- (void)savePreset {
+  Eq *eq = [Eq shared]; NSInteger nb = [Eq builtInCount]; NSArray *names = [Eq presetNames];
+  UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Save as Preset" message:nil preferredStyle:UIAlertControllerStyleAlert];
+  [a addTextFieldWithConfigurationHandler:^(UITextField *f) {
+    f.placeholder = @"Name"; f.autocapitalizationType = UITextAutocapitalizationTypeWords; f.clearButtonMode = UITextFieldViewModeWhileEditing;
+    if (eq.preset >= nb && eq.preset < (NSInteger)names.count) f.text = names[eq.preset];
+  }];
+  __weak UIAlertController *wa = a; __weak EqVC *ws = self;
+  [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+  [a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+    NSString *n = [wa.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (!n.length) return;
+    for (NSInteger i = 0; i < nb; i++) if ([names[i] caseInsensitiveCompare:n] == NSOrderedSame) { n = [n stringByAppendingString:@" (Mine)"]; break; } // built-ins can't be replaced
+    [[Eq shared] savePresetNamed:n]; [ws.tableView reloadData];
+  }]];
+  [self presentViewController:a animated:YES completion:nil];
+}
+- (void)deletePreset {
+  NSArray *names = [Eq presetNames]; NSInteger nb = [Eq builtInCount];
+  UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Delete a Preset" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+  for (NSInteger i = nb; i < (NSInteger)names.count; i++)
+    [a addAction:[UIAlertAction actionWithTitle:names[i] style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) { [[Eq shared] deletePreset:i]; [self.tableView reloadData]; }]];
   [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
   [self presentViewController:a animated:YES completion:nil];
 }

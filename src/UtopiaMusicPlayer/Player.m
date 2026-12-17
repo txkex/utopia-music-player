@@ -1,4 +1,35 @@
 #import "Common.h"
+#import <dlfcn.h>
+
+// Keeping the app awake while music plays. With the EQ on, iOS's audio service asks this app for every chunk of sound; on some
+// iPods iOS still froze the app when the screen locked, so the music stopped until the screen came back on. While a song is
+// meant to be playing, the app holds a "keep running" claim with iOS's process manager (BackBoardServices, part of iOS 12) and
+// lets go of it on pause. Looked up by name: if it isn't there, nothing happens.
+@interface NSObject (UtopiaBKS)
+- (instancetype)initWithPID:(int)pid flags:(unsigned)flags reason:(unsigned)reason name:(NSString *)name withHandler:(void (^)(BOOL acquired))handler;
+- (void)invalidate;
+@end
+static id gKeepAwake;
+static void KeepAwake(BOOL on) {
+  if (!on) { [gKeepAwake invalidate]; gKeepAwake = nil; return; }
+  if (gKeepAwake) return;
+  static Class cls; static dispatch_once_t t;
+  dispatch_once(&t, ^{
+    dlopen("/System/Library/PrivateFrameworks/BackBoardServices.framework/BackBoardServices", RTLD_LAZY);
+    cls = NSClassFromString(@"BKSProcessAssertion");
+  });
+  if (!cls) return;
+  // flags: don't suspend (1) + don't slow the CPU down (2). Reason: run without a time limit (10004); if iOS refuses that, "playing audio" (1).
+  __block id a = [[cls alloc] initWithPID:getpid() flags:3 reason:10004 name:@"Utopia playback" withHandler:^(BOOL ok) {
+    if (ok) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (gKeepAwake != a) return;
+      [a invalidate];
+      gKeepAwake = [[cls alloc] initWithPID:getpid() flags:3 reason:1 name:@"Utopia playback" withHandler:nil];
+    });
+  }];
+  gKeepAwake = a;
+}
 NSString *const PlayerChangedNotification = @"PlayerChanged";
 
 // Playback.
@@ -234,7 +265,7 @@ static NSString *QueuePath(void) {
 #pragma mark - Transport
 
 - (void)toggle { if (_p.rate > 0) [self pause]; else [self resume]; }
-- (void)pause { _wantPlay = NO; [self endFade]; [_p pause]; [self savePosition]; }
+- (void)pause { _wantPlay = NO; [self endFade]; [_p pause]; [self savePosition]; KeepAwake(NO); }
 - (void)resume {
   if (!self.current) return;
   if (!_p.currentItem) { [self load:_i]; return; } // the queue had finished: start the song again
@@ -354,6 +385,7 @@ static NSString *QueuePath(void) {
 
 - (void)tick {
   _tickCount++;
+  KeepAwake(_wantPlay && _p.currentItem != nil);
   if (_tickCount % 4 == 0 && !_quietStart) [[Stats shared] tickTrack:self.current playing:self.playing];
   if (_tickCount % 40 == 0 && self.playing) [self savePosition]; // every 10 s
   if (self.sleepAt > 0 && Now() >= self.sleepAt) { _sleepAt = 0; [self pause]; [self publish]; }
