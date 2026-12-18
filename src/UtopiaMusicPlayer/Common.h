@@ -161,6 +161,9 @@ NSArray<NSString *> *QualityNames(void);        // @"Original", @"320 kbps", @"2
 - (void)clearCache;                                 // forgets the saved Jellyfin list and artwork, then reloads (downloads are kept)
 - (Track *)trackForUID:(NSString *)uid;
 - (void)signInFrom:(UIViewController *)vc done:(void (^)(BOOL ok))done;
+// Deletes songs from this iPod: synced songs are removed from the iPod's music library, Jellyfin songs only lose their download
+// (nothing on the server is touched). done runs on main with how many were deleted and how many iOS refused.
+- (void)deleteTracks:(NSArray<Track *> *)tracks done:(void (^)(NSInteger deleted, NSInteger failed))done;
 @end
 
 #pragma mark - Playback

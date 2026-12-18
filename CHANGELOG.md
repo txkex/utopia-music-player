@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.9
+
+- Delete songs, albums and artists from the iPod: swipe left > Delete, or hold an album > Delete from iPod. Jellyfin songs only lose their download; the server is never touched.
+
 ## 0.4.8
 
 - Your own EQ presets: Save as Preset, pick them from the Preset list, delete them there too.

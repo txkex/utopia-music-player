@@ -388,6 +388,28 @@ static UIView *LogoTitle(void) {
 }
 static void OpenSettings(UIViewController *vc) { [vc.navigationController pushViewController:[SettingsVC new] animated:YES]; }
 
+// Removes songs from this iPod after asking. Synced songs are deleted; Jellyfin songs only lose their download.
+static void DeleteFromIPod(UIViewController *vc, NSString *what, NSArray<Track *> *tracks) {
+  NSInteger local = 0, jf = 0;
+  for (Track *t in tracks) { if (t.itemId.length) { if ([[Downloads shared] isDownloaded:t]) jf++; } else if (t.persistentID) local++; }
+  if (!local && !jf) { Toast(@"Nothing on this iPod to delete"); return; }
+  NSInteger n = local + jf;
+  NSString *msg = [NSString stringWithFormat:@"%@ %@ will be removed from this iPod. This can't be undone.%@", FormatCount(n), n == 1 ? @"song" : @"songs",
+                   jf ? @"\nJellyfin songs stay on your server." : @""];
+  UIAlertController *a = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Delete \u201C%@\u201D?", what] message:msg preferredStyle:UIAlertControllerStyleAlert];
+  [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+  [a addAction:[UIAlertAction actionWithTitle:@"Delete" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+    [[Library shared] deleteTracks:tracks done:^(NSInteger deleted, NSInteger failed) {
+      if (failed && !deleted) Toast(@"iOS wouldn't delete those songs");
+      else if (failed) Toast([NSString stringWithFormat:@"Deleted %@ \u00B7 %@ couldn't be deleted", FormatCount(deleted), FormatCount(failed)]);
+      else Toast(deleted == 1 ? @"Deleted 1 song" : [NSString stringWithFormat:@"Deleted %@ songs", FormatCount(deleted)]);
+      if (deleted && vc.navigationController.topViewController == vc && vc.navigationController.viewControllers.count > 1 && [what isEqualToString:vc.title])
+        [vc.navigationController popViewControllerAnimated:YES]; // the album or artist page you were on is gone
+    }];
+  }]];
+  [vc presentViewController:a animated:YES completion:nil];
+}
+
 // Press and hold an album: queue it, shuffle it, add it to a playlist or download it.
 static void AlbumOptions(UIViewController *vc, Album *al) {
   UIAlertController *a = [UIAlertController alertControllerWithTitle:al.title message:al.artist preferredStyle:UIAlertControllerStyleActionSheet];
@@ -396,6 +418,7 @@ static void AlbumOptions(UIViewController *vc, Album *al) {
   [a addAction:[UIAlertAction actionWithTitle:@"Shuffle" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [[Player shared] shuffleQueue:al.tracks]; }]];
   [a addAction:[UIAlertAction actionWithTitle:@"Add to Playlist\u2026" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { AddToPlaylist(vc, al.tracks); }]];
   [a addAction:[UIAlertAction actionWithTitle:@"Download" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { DownloadTracks(al.tracks); }]];
+  [a addAction:[UIAlertAction actionWithTitle:@"Delete from iPod" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) { DeleteFromIPod(vc, al.title ?: @"Album", al.tracks); }]];
   [a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
   [vc presentViewController:a animated:YES completion:nil];
 }
@@ -455,6 +478,7 @@ static void RecentAdd(NSDictionary *it) {
 @property (nonatomic, copy) NSArray<Track *> *(^tracks)(void);   // enables the "Playlist" and "Download" swipe actions
 @property (nonatomic, copy) void (^del)(void);                   // enables the "Delete" swipe action
 @property (nonatomic, copy) void (^rename)(UIViewController *);  // enables the "Rename" swipe action
+@property (nonatomic) BOOL erasable;                             // songs, albums, artists: a "Delete" swipe that removes r.tracks from this iPod
 @property (nonatomic, copy) NSDictionary *recent;                // opening it from Search adds it to the recent searches
 @end
 @implementation Row @end
@@ -714,6 +738,9 @@ static Sec *S(NSString *t, NSArray *r) { Sec *s = [Sec new]; s.title = t; s.rows
   if (r.del) {
     UIContextualAction *a = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:@"Delete" handler:^(UIContextualAction *x, UIView *v, void (^done)(BOOL)) { r.del(); done(YES); }];
     [acts addObject:a];
+  } else if (r.erasable && r.tracks) {
+    UIContextualAction *a = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:@"Delete" handler:^(UIContextualAction *x, UIView *v, void (^done)(BOOL)) { DeleteFromIPod(self, r.title ?: @"", r.tracks()); done(NO); }];
+    [acts addObject:a];
   }
   if (r.rename) {
     UIContextualAction *a = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal title:@"Rename" handler:^(UIContextualAction *x, UIView *v, void (^done)(BOOL)) { r.rename(self); done(YES); }];
@@ -832,7 +859,7 @@ static Row *AlbumRow(Album *a) {
   r.sub = yr ? [NSString stringWithFormat:@"%@ \u00B7 %ld", a.artist, (long)yr] : [NSString stringWithFormat:@"%@ \u00B7 %lu songs", a.artist, (unsigned long)a.tracks.count];
   r.art = a.tracks.firstObject; if (r.art.uid) r.recent = @{@"k": @"album", @"id": r.art.uid};
   r.tap = ^(UIViewController *vc) { [vc.navigationController pushViewController:AlbumDetail(a) animated:YES]; };
-  r.tracks = ^NSArray *{ return a.tracks; };
+  r.tracks = ^NSArray *{ return a.tracks; }; r.erasable = YES;
   return r;
 }
 static ListVC *ArtistDetail(Artist *x) {
@@ -874,14 +901,14 @@ static Row *ArtistRow(Artist *x) {
   if (x.name.length) r.recent = @{@"k": @"artist", @"id": x.name};
   r.sub = [NSString stringWithFormat:@"%lu albums \u00B7 %lu songs", (unsigned long)x.albums.count, (unsigned long)n];
   r.tap = ^(UIViewController *vc) { [vc.navigationController pushViewController:ArtistDetail(x) animated:YES]; };
-  r.tracks = ^NSArray *{ return ArtistTracks(x); };
+  r.tracks = ^NSArray *{ return ArtistTracks(x); }; r.erasable = YES;
   return r;
 }
 static Row *SongRow(Track *t, NSArray<Track *> *queue) {
   Row *r = [Row new]; r.title = t.title; r.sub = [NSString stringWithFormat:@"%@ \u00B7 %@", t.artist, t.album]; r.art = t; r.song = t;
   if (t.uid) r.recent = @{@"k": @"song", @"id": t.uid};
   r.tap = ^(UIViewController *vc) { [[Player shared] playQueue:queue index:[queue indexOfObject:t]]; };
-  r.tracks = ^NSArray *{ return @[t]; };
+  r.tracks = ^NSArray *{ return @[t]; }; r.erasable = YES;
   return r;
 }
 // What albums are sorted and lettered by (Settings > Sort albums by): 0 album artist, 1 title, 2 artist (the first song's).
@@ -1480,6 +1507,8 @@ static ListVC *PlaylistsRoot(void) {
 }
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)tv trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)ip {
   Track *t = [self cur].tracks[ip.row]; NSMutableArray *acts = [NSMutableArray array];
+  UIContextualAction *del = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:@"Delete" handler:^(UIContextualAction *x, UIView *v, void (^done)(BOOL)) { DeleteFromIPod(self, t.title ?: @"Song", @[t]); done(NO); }];
+  [acts addObject:del];
   UIContextualAction *a = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal title:@"Playlist" handler:^(UIContextualAction *x, UIView *v, void (^done)(BOOL)) { AddToPlaylist(self, @[t]); done(YES); }];
   a.backgroundColor = ACCENT; [acts addObject:a];
   if ([Jellyfin shared].loggedIn && t.itemId.length && ![[Downloads shared] isDownloaded:t]) {

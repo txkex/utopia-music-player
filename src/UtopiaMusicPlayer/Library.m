@@ -1,5 +1,7 @@
 #import "Common.h"
 #import <ImageIO/ImageIO.h>
+#import <dlfcn.h>
+#import <objc/message.h>
 
 NSString *const LibraryChangedNotification = @"LibraryChanged";
 NSString *const LibrarySyncNotification = @"LibrarySync";
@@ -426,6 +428,58 @@ static void NumbersFromFile(NSURL *url, NSInteger *disc, NSInteger *number) {
       self->_songs = songs; self->_albums = albums; self->_artists = artists; self->_byId = byId;
       [[NSNotificationCenter defaultCenter] postNotificationName:LibraryChangedNotification object:nil];
       [self startPrefetch];
+    });
+  });
+}
+
+#pragma mark Deleting songs
+
+static MPMediaItem *LocalItem(uint64_t pid) {
+  MPMediaQuery *q = [MPMediaQuery new];
+  [q addFilterPredicate:[MPMediaPropertyPredicate predicateWithValue:@(pid) forProperty:MPMediaItemPropertyPersistentID]];
+  return q.items.firstObject;
+}
+// Synced songs. First the way the Music app does it (MPMediaLibrary's own remove); whatever is still there afterwards is removed
+// through the iPod's music library database (MusicLibrary.framework, part of iOS 12), which also takes the file away.
+static NSInteger RemoveLocal(NSArray<NSNumber *> *pids) {
+  NSMutableArray *items = [NSMutableArray array];
+  for (NSNumber *p in pids) { MPMediaItem *m = LocalItem(p.unsignedLongLongValue); if (m) [items addObject:m]; }
+  if (!items.count) return 0;
+  MPMediaLibrary *ml = [MPMediaLibrary defaultMediaLibrary];
+  SEL rm = NSSelectorFromString(@"removeItems:");
+  if ([ml respondsToSelector:rm]) ((void (*)(id, SEL, id))objc_msgSend)(ml, rm, items);
+  NSMutableArray<NSNumber *> *left = [NSMutableArray array];
+  for (NSNumber *p in pids) if (LocalItem(p.unsignedLongLongValue)) [left addObject:p];
+  if (left.count) {
+    dlopen("/System/Library/PrivateFrameworks/MusicLibrary.framework/MusicLibrary", RTLD_LAZY);
+    Class L = NSClassFromString(@"ML3MusicLibrary"), T = NSClassFromString(@"ML3Track");
+    SEL shared = NSSelectorFromString(@"autoupdatingSharedLibrary"), del = NSSelectorFromString(@"deleteFromLibrary:deletionType:persistentIDs:count:");
+    id lib = [L respondsToSelector:shared] ? ((id (*)(id, SEL))objc_msgSend)(L, shared) : nil;
+    if (lib && [T respondsToSelector:del]) {
+      int64_t *ids = calloc(left.count, sizeof(int64_t));
+      for (NSUInteger i = 0; i < left.count; i++) ids[i] = (int64_t)left[i].unsignedLongLongValue;
+      ((BOOL (*)(id, SEL, id, int, const int64_t *, unsigned long))objc_msgSend)(T, del, lib, 2, ids, left.count); // 2: remove the song and its file
+      free(ids);
+    }
+  }
+  NSInteger gone = 0;
+  for (NSNumber *p in pids) if (!LocalItem(p.unsignedLongLongValue)) gone++;
+  return gone;
+}
+- (void)deleteTracks:(NSArray<Track *> *)tracks done:(void (^)(NSInteger, NSInteger))done {
+  NSMutableArray<NSNumber *> *pids = [NSMutableArray array]; NSInteger dl = 0, tried = 0;
+  for (Track *t in tracks) {
+    if (t.itemId.length) { if ([[Downloads shared] isDownloaded:t]) { [[Downloads shared] remove:t]; dl++; } } // Jellyfin: only the copy on this iPod
+    else if (t.persistentID) { [pids addObject:@(t.persistentID)]; tried++; }
+  }
+  // Don't leave a deleted song playing.
+  Track *cur = [Player shared].current;
+  if (cur && !cur.itemId.length && [pids containsObject:@(cur.persistentID)]) [[Player shared] next];
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    NSInteger gone = pids.count ? RemoveLocal(pids) : 0;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (gone) [self reload];
+      if (done) done(gone + dl, tried - gone);
     });
   });
 }
